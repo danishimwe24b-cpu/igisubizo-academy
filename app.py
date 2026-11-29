@@ -1979,7 +1979,7 @@ Every student must have fair access to teaching, assessment, support, and school
 
 
 **Required standard:** A teacher must not enter class intending to improvise the entire lesson without preparation. Where an unexpected emergency prevents normal preparation, the teacher must inform the supervisor and arrange a suitable alternative.
-
+""")
 #### 4.2 Attendance and Punctuality
 
 Teachers must:
@@ -2156,8 +2156,7 @@ Every teacher and staff member must receive and acknowledge the policy before as
 
 The policy should be reviewed periodically and updated when necessary to reflect changes in school operations, child protection requirements, and applicable law.
 
-
-    """)
+ """)
 
 # ====================== PERMISSION & EMERGENCY ======================
 elif menu == "Permission & Emergency":
