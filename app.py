@@ -1155,18 +1155,19 @@ elif menu == "Attendance":
                 save_draft = btn1.form_submit_button("💾 Save as Draft (Before Class)", use_container_width=True)
                 save_final = btn2.form_submit_button("✅ Submit Completed Report", type="primary", use_container_width=True)
 
+                                    save_final = btn2.form_submit_button("✅ Submit Completed Report", type="primary", use_container_width=True)
+
                 if save_draft or save_final:
                     if not lesson_topic.strip() or not learning_objectives.strip():
-                                           if not lesson_topic.strip() or not learning_objectives.strip():
                         st.error("⚠️ Please fill in Lesson Topic and Learning Objectives (*).")
                     elif save_final and (objective_achieved == "Pending (Not Taught Yet)" or not overall_comment.strip()):
                         st.error("⚠️ Please select objective status and add an Overall Comment.")
                     else:
-
-                    else:
                         status_val = "Draft" if save_draft else "Completed"
                         now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
                         conn = get_conn()
+
+
                         if edit_id:
                             conn.execute("""UPDATE lesson_plans_v2 SET
                                 teacher_name=?, lesson_date=?, status=?, subject=?, lesson_topic=?, curriculum_unit=?,
