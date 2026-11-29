@@ -1203,11 +1203,11 @@ elif menu == "Attendance":
 
             # Quick In-App Book Viewer right inside Lesson Prep
             if not books_df.empty:
-                with st.expander("📖 Open Reference Books / Teaching Materials While Preparing"):
+                                with st.expander("📖 Open Reference Books / Teaching Materials While Preparing"):
                     for _, b in books_df.iterrows():
-                    bcol1, bcol2, bcol3 = st.columns(3)
-
+                        bcol1, bcol2, bcol3 = st.columns(3)
                         bcol1.write(f"**📘 {b['title']}** — *{b['subject']}*")
+
                         if b["resource_type"] == "Offline File":
                             if bcol2.button("📖 Read Here", key=f"prep_read_{sel_class}_{b['res_id']}"):
                                 st.session_state["prep_active_book"] = int(b["res_id"])
