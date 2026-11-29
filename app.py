@@ -231,7 +231,58 @@ def init_db():
             created_by TEXT,
             created_at TEXT
         )
+     c.execute("""
+        CREATE TABLE IF NOT EXISTS lesson_plans_v2 (
+            plan_id SERIAL PRIMARY KEY,
+            teacher_name TEXT,
+            grade TEXT,
+            lesson_date TEXT,
+            status TEXT,
+            subject TEXT,
+            lesson_topic TEXT,
+            curriculum_unit TEXT,
+            duration_mins INTEGER,
+            time_breakdown TEXT,
+            learning_objectives TEXT,
+            materials_needed TEXT,
+            linked_book TEXT,
+            lesson_activities TEXT,
+            differentiation TEXT,
+            assessment_method TEXT,
+            exercises_given TEXT,
+            homework TEXT,
+            objective_achieved TEXT,
+            overall_comment TEXT,
+            challenges TEXT,
+            next_steps TEXT,
+            updated_at TEXT
+        )
     """)
+
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS school_resources (
+            res_id SERIAL PRIMARY KEY,
+            title TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            grade_level TEXT NOT NULL,
+            resource_type TEXT NOT NULL,
+            file_name TEXT,
+            file_bytes BYTEA,
+            url_link TEXT,
+            uploaded_by TEXT,
+            uploaded_at TEXT
+        )
+    """)
+
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS class_timetables (
+            grade TEXT PRIMARY KEY,
+            schedule_json TEXT NOT NULL,
+            updated_by TEXT,
+            updated_at TEXT
+        )
+    """)
+
 
 
 # ====================== PAGE SETUP ======================
