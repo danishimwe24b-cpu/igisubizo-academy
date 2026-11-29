@@ -2042,30 +2042,53 @@ Every decision and action at Igisubizo Academy must reflect the following values
 6. **Integrity:** No person may use their position for personal gain, exploitation, or dishonesty.
 7. **Inclusion:** Every student deserves equal opportunities to participate and learn, regardless of background, disability, gender, or financial circumstances.
    
-**NON-NEGOTIABLE 1: ZERO TOLERANCE FOR CHILD ABUSE**
+    st.markdown("**NON-NEGOTIABLE 1: ZERO TOLERANCE FOR CHILD ABUSE**")
+    st.markdown(
+        "Physical abuse, sexual abuse, sexual exploitation, harassment, threats, degrading treatment, "
+        "and deliberate emotional harm are strictly prohibited. No staff member may use physical punishment "
+        "or humiliate a student as a form of discipline."
+    )
 
-Physical abuse, sexual abuse, sexual exploitation, harassment, threats, degrading treatment, and deliberate emotional harm are strictly prohibited. No staff member may use physical punishment or humiliate a student as a form of discipline.
+    st.markdown("**NON-NEGOTIABLE 2: NO ALCOHOL OR DRUG IMPAIRMENT AT WORK**")
+    st.markdown(
+        "Teachers and staff must never report for duty under the influence of alcohol or illegal drugs, "
+        "consume alcohol or illegal drugs while on duty, or teach or supervise students while impaired by "
+        "any substance. A person suspected of being impaired must not be permitted to supervise students "
+        "while the concern is assessed. The administration must take immediate protective action and follow "
+        "a fair disciplinary process."
+    )
 
-**NON-NEGOTIABLE 2: NO ALCOHOL OR DRUG IMPAIRMENT AT WORK**
+    st.markdown("**NON-NEGOTIABLE 3: NO TEACHING WITHOUT LESSON PREPARATION**")
+    st.markdown(
+        "Every teacher must prepare the lesson before entering the classroom. Preparation includes clear "
+        "learning objectives, appropriate teaching materials, planned activities, and a method for checking "
+        "students' understanding."
+    )
+    st.markdown(
+        "Entering class without preparing the lesson is a serious professional failure. An emergency or "
+        "other genuine obstacle must be communicated to the academic supervisor as soon as possible, and "
+        "an alternative teaching plan must be arranged. Repeated failure to prepare, or deliberate disregard "
+        "of this requirement, may result in formal disciplinary action."
+    )
 
-Teachers and staff must never report for duty under the influence of alcohol or illegal drugs, consume alcohol or illegal drugs while on duty, or teach or supervise students while impaired by any substance. A person suspected of being impaired must not be permitted to supervise students while the concern is assessed. The administration must take immediate protective action and follow a fair disciplinary process.
+    st.markdown("**NON-NEGOTIABLE 4: NO UNAUTHORIZED ABSENCE OR ABANDONMENT OF STUDENTS**")
+    st.markdown(
+        "Teachers and staff must attend work according to their schedules. No teacher may leave a class, "
+        "leave students unsupervised, or abandon assigned responsibilities without proper authorization and "
+        "a safe handover."
+    )
 
-**NON-NEGOTIABLE 3: NO TEACHING WITHOUT LESSON PREPARATION**
-
-Every teacher must prepare the lesson before entering the classroom. Preparation includes clear learning objectives, appropriate teaching materials, planned activities, and a method for checking students' understanding.
-
-Entering class without preparing the lesson is a serious professional failure. An emergency or other genuine obstacle must be communicated to the academic supervisor as soon as possible, and an alternative teaching plan must be arranged. Repeated failure to prepare, or deliberate disregard of this requirement, may result in formal disciplinary action.
-
-**NON-NEGOTIABLE 4: NO UNAUTHORIZED ABSENCE OR ABANDONMENT OF STUDENTS**
-
-Teachers and staff must attend work according to their schedules. No teacher may leave a class, leave students unsupervised, or abandon assigned responsibilities without proper authorization and a safe handover.
-
-**NON-NEGOTIABLE 5: NO DISCRIMINATION OR FAVORITISM**
-
-Every student must have fair access to teaching, assessment, support, and school activities. No student may be mistreated because of poverty, status, disability, gender, religion, family background, academic performance, or any other personal characteristic.
-
-
-**Required standard:** A teacher must not enter class intending to improvise the entire lesson without preparation. Where an unexpected emergency prevents normal preparation, the teacher must inform the supervisor and arrange a suitable alternative.
+    st.markdown("**NON-NEGOTIABLE 5: NO DISCRIMINATION OR FAVORITISM**")
+    st.markdown(
+        "Every student must have fair access to teaching, assessment, support, and school activities. "
+        "No student may be mistreated because of poverty, status, disability, gender, religion, family "
+        "background, academic performance, or any other personal characteristic."
+    )
+    st.markdown(
+        "**Required standard:** A teacher must not enter class intending to improvise the entire lesson "
+        "without preparation. Where an unexpected emergency prevents normal preparation, the teacher must "
+        "inform the supervisor and arrange a suitable alternative."
+    )
 
 #### 4.2 Attendance and Punctuality
 
