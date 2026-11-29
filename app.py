@@ -1157,9 +1157,12 @@ elif menu == "Attendance":
 
                 if save_draft or save_final:
                     if not lesson_topic.strip() or not learning_objectives.strip():
-                        st.error("⚠️ Please fill in all required fields marked with * (Lesson Topic and Learning Objectives).")
+                                           if not lesson_topic.strip() or not learning_objectives.strip():
+                        st.error("⚠️ Please fill in Lesson Topic and Learning Objectives (*).")
                     elif save_final and (objective_achieved == "Pending (Not Taught Yet)" or not overall_comment.strip()):
-                        st.error("⚠️ Before submitting the final report, please select whether the objective was achieved and add an Overall Comment.")
+                        st.error("⚠️ Please select objective status and add an Overall Comment.")
+                    else:
+
                     else:
                         status_val = "Draft" if save_draft else "Completed"
                         now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
