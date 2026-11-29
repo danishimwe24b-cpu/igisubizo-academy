@@ -409,7 +409,8 @@ def build_lesson_pdf(plan_dict, class_name):
     buf.seek(0)
     return buf.getvalue()
     
-    
+     conn.commit()
+    conn.close()
 # ====================== PAGE SETUP ======================
 st.set_page_config(page_title="Igisubizo Academy", page_icon="🎓", layout="wide")
 
