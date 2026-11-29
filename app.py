@@ -1171,7 +1171,8 @@ elif menu == "Attendance":
             )
             book_options = ["None"] + [f"{r['title']} ({r['subject']})" for _, r in books_df.iterrows()]
 
-            col_load1, col_load2 = st.columns([3, 1])
+            col_load1, col_load2 = st.columns(2)
+
 
             lesson_choices = ["➕ Create New Lesson"] + [
                 f"[{r['status']} | {r.get('admin_status', 'Pending')}] {r['lesson_date']} - {r['subject']}: {r['lesson_topic']}"
@@ -1204,7 +1205,7 @@ elif menu == "Attendance":
             if not books_df.empty:
                 with st.expander("📖 Open Reference Books / Teaching Materials While Preparing"):
                     for _, b in books_df.iterrows():
-                       bcol1, bcol2, bcol3 = st.columns([3, 1, 1])
+                    bcol1, bcol2, bcol3 = st.columns(3)
 
                         bcol1.write(f"**📘 {b['title']}** — *{b['subject']}*")
                         if b["resource_type"] == "Offline File":
@@ -1247,7 +1248,7 @@ elif menu == "Attendance":
             with st.form(f"lesson_prep_form_{sel_class}"):
                 st.markdown("### 1️⃣ Lesson Plan Details")
 
-                st_col1, st_col2, st_col3 = st.columns([2, 2, 1])
+               st_col1, st_col2, st_col3 = st.columns(3)
 
                 default_subj_idx = SUBJECT_LIST.index(prefill["subject"]) if prefill.get("subject") in SUBJECT_LIST else 0
                 subject = st_col1.selectbox("Subject *", SUBJECT_LIST, index=default_subj_idx)
@@ -1580,7 +1581,7 @@ elif menu == "Attendance":
                 )
                 if not book_row.empty and book_row.iloc[0]["file_bytes"] is not None:
                     with st.container(border=True):
-                        hc1, hc2 = st.columns([4, 1])
+                        hc1, hc2 = st.columns(2)
                         hc1.markdown(f"### 📖 Reading in App: {book_row.iloc[0]['title']}")
                         if hc2.button("❌ Close Book", key="close_lib_reader", use_container_width=True):
                             st.session_state["active_book_id"] = None
