@@ -231,7 +231,7 @@ def init_db():
             created_by TEXT,
             created_at TEXT
         )
-         c.execute("""
+    c.execute("""
         CREATE TABLE IF NOT EXISTS lesson_plans_v2 (
             plan_id SERIAL PRIMARY KEY,
             teacher_name TEXT,
@@ -274,7 +274,7 @@ def init_db():
         )
     """)
 
-       c.execute("""
+    c.execute("""
         CREATE TABLE IF NOT EXISTS class_timetables (
             grade TEXT PRIMARY KEY,
             schedule_json TEXT NOT NULL,
@@ -293,6 +293,7 @@ def init_db():
 
     conn.commit()
     conn.close()
+
 
 
 import random
