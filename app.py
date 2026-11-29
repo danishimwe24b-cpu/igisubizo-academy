@@ -1174,6 +1174,14 @@ elif menu == "Attendance":
                                 duration_mins=?, time_breakdown=?, learning_objectives=?, materials_needed=?,
                                 linked_book=?, lesson_activities=?, differentiation=?, assessment_method=?,
                                 exercises_given=?, homework=?, objective_achieved=?, overall_comment=?,
+                                challenges=?, next_steps=?, updated_at=?
+                                WHERE plan_id=?""", (
+                                current_teacher, str(date_str), status_val, subject, lesson_topic, curriculum_unit,
+                                duration_mins, time_breakdown, learning_objectives, materials_needed,
+                                linked_book, lesson_activities, differentiation, assessment_method,
+                                exercises_given, homework, objective_achieved, overall_comment,
+                                challenges, next_steps, now_str, edit_id
+                            ))
 
     # ====================== PAYMENTS ======================
 elif menu == "Payments":
