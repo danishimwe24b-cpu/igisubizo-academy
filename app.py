@@ -1171,7 +1171,8 @@ elif menu == "Attendance":
             )
             book_options = ["None"] + [f"{r['title']} ({r['subject']})" for _, r in books_df.iterrows()]
 
-            col_load1, col_load2 = st.columns()
+            col_load1, col_load2 = st.columns([3, 1])
+
             lesson_choices = ["➕ Create New Lesson"] + [
                 f"[{r['status']} | {r.get('admin_status', 'Pending')}] {r['lesson_date']} - {r['subject']}: {r['lesson_topic']}"
                 for _, r in past_df.iterrows()
@@ -1203,7 +1204,8 @@ elif menu == "Attendance":
             if not books_df.empty:
                 with st.expander("📖 Open Reference Books / Teaching Materials While Preparing"):
                     for _, b in books_df.iterrows():
-                        bcol1, bcol2, bcol3 = st.columns()
+                       bcol1, bcol2, bcol3 = st.columns([3, 1, 1])
+
                         bcol1.write(f"**📘 {b['title']}** — *{b['subject']}*")
                         if b["resource_type"] == "Offline File":
                             if bcol2.button("📖 Read Here", key=f"prep_read_{sel_class}_{b['res_id']}"):
@@ -1245,7 +1247,8 @@ elif menu == "Attendance":
             with st.form(f"lesson_prep_form_{sel_class}"):
                 st.markdown("### 1️⃣ Lesson Plan Details")
 
-                st_col1, st_col2, st_col3 = st.columns()
+                st_col1, st_col2, st_col3 = st.columns([2, 2, 1])
+
                 default_subj_idx = SUBJECT_LIST.index(prefill["subject"]) if prefill.get("subject") in SUBJECT_LIST else 0
                 subject = st_col1.selectbox("Subject *", SUBJECT_LIST, index=default_subj_idx)
                 lesson_topic = st_col2.text_input(
