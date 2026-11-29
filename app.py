@@ -1954,7 +1954,7 @@ Every decision and action at Igisubizo Academy must reflect the following values
 5. **Excellence:** Teaching, learning, and school operations must meet established quality standards.
 6. **Integrity:** No person may use their position for personal gain, exploitation, or dishonesty.
 7. **Inclusion:** Every student deserves equal opportunities to participate and learn, regardless of background, disability, gender, or financial circumstances.
-    st.markdown("""
+   
 **NON-NEGOTIABLE 1: ZERO TOLERANCE FOR CHILD ABUSE**
 
 Physical abuse, sexual abuse, sexual exploitation, harassment, threats, degrading treatment, and deliberate emotional harm are strictly prohibited. No staff member may use physical punishment or humiliate a student as a form of discipline.
@@ -1979,7 +1979,7 @@ Every student must have fair access to teaching, assessment, support, and school
 
 
 **Required standard:** A teacher must not enter class intending to improvise the entire lesson without preparation. Where an unexpected emergency prevents normal preparation, the teacher must inform the supervisor and arrange a suitable alternative.
-""")
+
 #### 4.2 Attendance and Punctuality
 
 Teachers must:
