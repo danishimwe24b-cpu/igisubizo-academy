@@ -232,6 +232,57 @@ def init_db():
             created_at TEXT
         )
     """)
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS lesson_plans_v2 (
+            plan_id SERIAL PRIMARY KEY,
+            teacher_name TEXT,
+            grade TEXT,
+            lesson_date TEXT,
+            status TEXT,
+            subject TEXT,
+            lesson_topic TEXT,
+            curriculum_unit TEXT,
+            duration_mins INTEGER,
+            time_breakdown TEXT,
+            learning_objectives TEXT,
+            materials_needed TEXT,
+            linked_book TEXT,
+            lesson_activities TEXT,
+            differentiation TEXT,
+            assessment_method TEXT,
+            exercises_given TEXT,
+            homework TEXT,
+            objective_achieved TEXT,
+            overall_comment TEXT,
+            challenges TEXT,
+            next_steps TEXT,
+            updated_at TEXT
+        )
+    """)
+
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS school_resources (
+            res_id SERIAL PRIMARY KEY,
+            title TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            grade_level TEXT NOT NULL,
+            resource_type TEXT NOT NULL,
+            file_name TEXT,
+            file_bytes BYTEA,
+            url_link TEXT,
+            uploaded_by TEXT,
+            uploaded_at TEXT
+        )
+    """)
+
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS class_timetables (
+            grade TEXT PRIMARY KEY,
+            schedule_json TEXT NOT NULL,
+            updated_by TEXT,
+            updated_at TEXT
+        )
+    """)
 
     # Default Admin
     c.execute("SELECT COUNT(*) FROM staff WHERE username='admin'")
@@ -240,9 +291,38 @@ def init_db():
             INSERT INTO staff (full_name, role, username, password, phone, assigned_classes, assigned_subjects, status)
             VALUES ('Head Administrator', 'Administration', 'admin', 'admin123', '0780000000', 'ALL', 'ALL', 'Active')
         """)
+import random
+import json
+
+def generate_smart_timetable(subjects_dict, days, periods_per_day):
+    """Generates a balanced weekly timetable avoiding back-to-back repeats."""
+    pool = []
+    for subj, count in subjects_dict.items():
+        pool.extend([subj] * count)
+
+    total_slots = len(days) * periods_per_day
+    if len(pool) < total_slots:
+        pool.extend(["Free / Study Period"] * (total_slots - len(pool)))
+    else:
+        pool = pool[:total_slots]
+
+    random.shuffle(pool)
+    grid = {day: [] for day in days}
+    idx = 0
+    for p in range(periods_per_day):
+        for day in days:
+            if p > 0 and idx < len(pool) - 1 and pool[idx] == grid[day][p - 1]:
+                pool[idx], pool[idx + 1] = pool[idx + 1], pool[idx]
+            grid[day].append(pool[idx])
+            idx += 1
+
+    return pd.DataFrame(grid, index=[f"Period {i+1}" for i in range(periods_per_day)])
+
+# ====================== PAGE SETUP ======================
 
     conn.commit()
     conn.close()
+    
     
 # ====================== PAGE SETUP ======================
 st.set_page_config(page_title="Igisubizo Academy", page_icon="🎓", layout="wide")
@@ -924,57 +1004,174 @@ elif menu == "Attendance":
             ORDER BY date DESC
         """, params=(teacher_name,))
         st.dataframe(t_hist, use_container_width=True)
-
-    # -------------------- TAB 3: LESSON PREPARATION & REPORT --------------------
+    # -------------------- TAB 3: LESSON PREPARATION, RESOURCES & TIMETABLE --------------------
     with tab_lesson:
-        st.subheader(f"Lesson Preparation & Evaluation ({sel_class} — {date_str})")
+        st.subheader(f"Lesson Management Hub ({sel_class} — {date_str})")
 
-        with st.form("lesson_prep_form"):
-            lc1, lc2 = st.columns(2)
-            subject = lc1.text_input("Subject *", placeholder="e.g., Mathematics, Science, English")
-            lesson_topic = lc2.text_input("Lesson Topic *", placeholder="e.g., Solving Linear Equations")
+        sub_prep, sub_books, sub_timetable = st.tabs([
+            "📝 Lesson Prep & Evaluation",
+            "📚 Books & Learning Materials",
+            "🗓️ Class Timetable"
+        ])
 
-            learning_objectives = st.text_area(
-                "🎯 Learning Objectives *",
-                placeholder="What should students know or be able to do by the end of this lesson?"
-            )
-            lesson_activities = st.text_area(
-                "📝 Teaching & Learning Activities",
-                placeholder="Briefly describe the introduction, main teaching steps, and student activities..."
-            )
+        current_teacher = st.session_state.get("user_name", "Teacher")
+        is_admin = st.session_state.get("user_role") == "Administration"
 
-            ex1, ex2 = st.columns(2)
-            exercises_given = ex1.text_area(
-                "✍️ Class Exercises Given",
-                placeholder="List the exercises, page numbers, or questions assigned during class..."
+        # =====================================================================
+        # SUB-TAB 1: LESSON PREPARATION & POST-LESSON EVALUATION
+        # =====================================================================
+        with sub_prep:
+            past_df = read_sql(
+                "SELECT * FROM lesson_plans_v2 WHERE grade = ? ORDER BY plan_id DESC",
+                params=(sel_class,)
             )
-            homework = ex2.text_area(
-                "🏠 Homework / Take-Home Assignment",
-                placeholder="Optional homework or follow-up practice..."
+            books_df = read_sql(
+                "SELECT res_id, title, subject, grade_level, resource_type, file_name, url_link FROM school_resources WHERE grade_level = ? OR grade_level = 'ALL'",
+                params=(sel_class,)
             )
 
-            st.markdown("---")
-            st.markdown("### 📊 Post-Lesson Evaluation")
+            book_options = ["None"] + [f"{r['title']} ({r['subject']})" for _, r in books_df.iterrows()]
 
-            achieved_opts = ["Yes - Fully Achieved", "Partially Achieved", "No - Needs Reteaching"]
-            objective_achieved = st.selectbox("Was the learning objective achieved?", achieved_opts)
+            col_load1, col_load2 = st.columns([3, 1])
+            lesson_choices = ["➕ Create New Lesson"] + [
+                f"[{r['status']}] {r['lesson_date']} - {r['subject']}: {r['lesson_topic']} ({r['teacher_name']})"
+                for _, r in past_df.iterrows()
+            ]
+            selected_record = col_load1.selectbox("Load Saved Draft / Duplicate Past Lesson:", lesson_choices)
+            is_duplicate = col_load2.checkbox("Duplicate as New", help="Copy a past lesson onto today's date.")
 
-            overall_comment = st.text_area(
-                "💬 Overall Comment on Objective Achievement *",
-                placeholder="Summarize student understanding, participation, and how well the objective was met..."
-            )
+            prefill = {}
+            edit_id = None
+            if selected_record != "➕ Create New Lesson":
+                rec_idx = lesson_choices.index(selected_record) - 1
+                prefill = past_df.iloc[rec_idx].to_dict()
+                if not is_duplicate:
+                    edit_id = int(prefill["plan_id"])
 
-            ev1, ev2 = st.columns(2)
-            challenges = ev1.text_area(
-                "⚠️ Challenges / Students Needing Support",
-                placeholder="Any concepts students struggled with or specific students needing extra help..."
-            )
-            next_steps = ev2.text_area(
-                "➡️ Next Steps for Next Lesson",
-                placeholder="Plan for the next class based on today's outcome..."
-            )
+            # Quick Book Access Expander for Teachers
+            if not books_df.empty:
+                with st.expander("📖 Open Reference Books / Materials for this Class"):
+                    for _, b in books_df.iterrows():
+                        bcol1, bcol2 = st.columns([3, 1])
+                        bcol1.write(f"**{b['title']}** — *{b['subject']}*")
+                        if b["resource_type"] == "Offline File":
+                            file_rec = read_sql("SELECT file_bytes FROM school_resources WHERE res_id = ?", params=(int(b["res_id"]),))
+                            if not file_rec.empty and file_rec.iloc[0]["file_bytes"] is not None:
+                                bcol2.download_button(
+                                    label="📥 Download Book",
+                                    data=bytes(file_rec.iloc[0]["file_bytes"]),
+                                    file_name=b["file_name"] or "book.pdf",
+                                    key=f"prep_dl_{b['res_id']}"
+                                )
+                        elif b["url_link"]:
+                            bcol2.link_button("🔗 Open Link", b["url_link"])
 
-# ====================== PAYMENTS ======================
+            with st.form("lesson_prep_form"):
+                st.markdown("### 1️⃣ Lesson Plan Details")
+
+                st_col1, st_col2, st_col3 = st.columns([2, 2, 1])
+                default_subj_idx = SUBJECT_LIST.index(prefill["subject"]) if prefill.get("subject") in SUBJECT_LIST else 0
+                subject = st_col1.selectbox("Subject *", SUBJECT_LIST, index=default_subj_idx)
+                lesson_topic = st_col2.text_input("Lesson Topic *", value=prefill.get("lesson_topic") or "", placeholder="e.g., Linear Equations")
+                duration_mins = st_col3.number_input("Duration (mins)", min_value=15, max_value=240, value=int(prefill.get("duration_mins") or 40), step=5)
+
+                cu_col1, cu_col2 = st.columns(2)
+                curriculum_unit = cu_col1.text_input("Curriculum Unit / Competence", value=prefill.get("curriculum_unit") or "", placeholder="e.g., Unit 3: Algebra")
+                default_book_idx = book_options.index(prefill["linked_book"]) if prefill.get("linked_book") in book_options else 0
+                linked_book = cu_col2.selectbox("Reference Book / Material Used", book_options, index=default_book_idx)
+
+                learning_objectives = st.text_area(
+                    "🎯 Learning Objectives *",
+                    value=prefill.get("learning_objectives") or "",
+                    placeholder="What should students know or be able to do by the end of this lesson?"
+                )
+
+                m_col1, m_col2 = st.columns(2)
+                materials_needed = m_col1.text_input(
+                    "🧰 Teaching Aids & Materials",
+                    value=prefill.get("materials_needed") or "",
+                    placeholder="e.g., Chalkboard, geometry set, Chapter 4"
+                )
+                time_breakdown = m_col2.text_input(
+                    "⏱️ Time Breakdown",
+                    value=prefill.get("time_breakdown") or "",
+                    placeholder="e.g., 5m Intro | 20m Main | 10m Practice | 5m Wrap-up"
+                )
+
+                lesson_activities = st.text_area(
+                    "📝 Teaching & Learning Activities",
+                    value=prefill.get("lesson_activities") or "",
+                    placeholder="Step-by-step introduction, teacher explanation, and student activities..."
+                )
+
+                diff_col1, diff_col2 = st.columns(2)
+                differentiation = diff_col1.text_area(
+                    "🧩 Differentiation / Special Needs Support",
+                    value=prefill.get("differentiation") or "",
+                    placeholder="Support for struggling learners or extension tasks for fast learners..."
+                )
+                assess_opts = ["Oral Questioning", "Written Classwork", "Exit Ticket / Quick Quiz", "Group Presentation", "Practical Observation", "Homework Check"]
+                default_assess = assess_opts.index(prefill["assessment_method"]) if prefill.get("assessment_method") in assess_opts else 0
+                assessment_method = diff_col2.selectbox("📋 Assessment Method", assess_opts, index=default_assess)
+
+                ex1, ex2 = st.columns(2)
+                exercises_given = ex1.text_area(
+                    "✍️ Class Exercises Given",
+                    value=prefill.get("exercises_given") or "",
+                    placeholder="Exercises, book page numbers, or questions assigned..."
+                )
+                homework = ex2.text_area(
+                    "🏠 Homework / Take-Home Assignment",
+                    value=prefill.get("homework") or "",
+                    placeholder="Optional homework or follow-up practice..."
+                )
+
+                st.markdown("---")
+                st.markdown("### 2️⃣ Post-Lesson Evaluation")
+
+                achieved_opts = ["Pending (Not Taught Yet)", "Yes - Fully Achieved", "Partially Achieved", "No - Needs Reteaching"]
+                default_ach = achieved_opts.index(prefill["objective_achieved"]) if prefill.get("objective_achieved") in achieved_opts else 0
+                objective_achieved = st.selectbox("Was the learning objective achieved?", achieved_opts, index=default_ach)
+
+                overall_comment = st.text_area(
+                    "💬 Overall Comment on Objective Achievement",
+                    value=prefill.get("overall_comment") or "",
+                    placeholder="Required when marking lesson as Completed..."
+                )
+
+                ev1, ev2 = st.columns(2)
+                challenges = ev1.text_area(
+                    "⚠️ Challenges / Students Needing Support",
+                    value=prefill.get("challenges") or "",
+                    placeholder="Concepts students struggled with or specific students needing help..."
+                )
+                next_steps = ev2.text_area(
+                    "➡️ Next Steps for Next Lesson",
+                    value=prefill.get("next_steps") or "",
+                    placeholder="Plan for the next class based on today's outcome..."
+                )
+
+                btn1, btn2 = st.columns(2)
+                save_draft = btn1.form_submit_button("💾 Save as Draft (Before Class)", use_container_width=True)
+                save_final = btn2.form_submit_button("✅ Submit Completed Report", type="primary", use_container_width=True)
+
+                if save_draft or save_final:
+                    if not lesson_topic.strip() or not learning_objectives.strip():
+                        st.error("⚠️ Please fill in all required fields marked with * (Lesson Topic and Learning Objectives).")
+                    elif save_final and (objective_achieved == "Pending (Not Taught Yet)" or not overall_comment.strip()):
+                        st.error("⚠️ Before submitting the final report, please select whether the objective was achieved and add an Overall Comment.")
+                    else:
+                        status_val = "Draft" if save_draft else "Completed"
+                        now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+                        conn = get_conn()
+                        if edit_id:
+                            conn.execute("""UPDATE lesson_plans_v2 SET
+                                teacher_name=?, lesson_date=?, status=?, subject=?, lesson_topic=?, curriculum_unit=?,
+                                duration_mins=?, time_breakdown=?, learning_objectives=?, materials_needed=?,
+                                linked_book=?, lesson_activities=?, differentiation=?, assessment_method=?,
+                                exercises_given=?, homework=?, objective_achieved=?, overall_comment=?,
+
+    # ====================== PAYMENTS ======================
 elif menu == "Payments":
     st.header("💳 School Fees, Petty Cash Expenses & Monthly Budget")
     conn = get_conn()
