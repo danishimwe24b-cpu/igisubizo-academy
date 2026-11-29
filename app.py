@@ -417,19 +417,15 @@ st.set_page_config(page_title="Igisubizo Academy", page_icon="🎓", layout="wid
 
 init_db()
 
+init_db()
+
 # Custom CSS
-st.markdown("""
-<style>
-    .main-header {
-        background: linear-gradient(90deg, #0B6E4F 0%, #0A3D62 100%);
-        padding: 1.2rem;
-        border-radius: 12px;
-        color: white;
-        text-align: center;
-        margin-bottom: 1rem;
-    }
-</style>
-""", unsafe_allow_html=True)
+st.markdown(
+    '<style>.main-header { background: linear-gradient(90deg, #0B6E4F 0%, #0A3D62 100%); '
+    'padding: 1.2rem; border-radius: 12px; color: white; text-align: center; margin-bottom: 1rem; }</style>',
+    unsafe_allow_html=True
+)
+
 
 # ====================== SESSION ======================
 
