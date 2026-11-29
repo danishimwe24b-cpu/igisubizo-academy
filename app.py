@@ -1240,11 +1240,10 @@ elif menu == "Attendance":
                 )
 
                 btn1, btn2 = st.columns(2)
-                save_draft = btn1.form_submit_button("💾 Save as Draft (Before Class)", use_container_width=True)
-                save_final = btn2.form_submit_button("✅ Submit Completed Report", type="primary", use_container_width=True)
+                save_draft = btn1.form_submit_button("💾 Save as Draft (Before Class)", use_container_width=True, key=f"draft_btn_{sel_class}")
+                save_final = btn2.form_submit_button("✅ Submit Completed Report", type="primary", use_container_width=True, key=f"final_btn_{sel_class}")
 
-                save_final = btn2.form_submit_button("✅ Submit Completed Report", type="primary", use_container_width=True)
-
+                
                 if save_draft or save_final:
                     if not lesson_topic.strip() or not learning_objectives.strip():
                         st.error("⚠️ Please fill in Lesson Topic and Learning Objectives (*).")
