@@ -2090,8 +2090,9 @@ Every decision and action at Igisubizo Academy must reflect the following values
         "without preparation. Where an unexpected emergency prevents normal preparation, the teacher must "
         "inform the supervisor and arrange a suitable alternative."
     )
+    st.markdown("""
+     #### 4.2 Attendance and Punctuality
 
-#### 4.2 Attendance and Punctuality
 
 Teachers must:
 
