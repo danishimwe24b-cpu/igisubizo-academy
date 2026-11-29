@@ -231,6 +231,7 @@ def init_db():
             created_by TEXT,
             created_at TEXT
         )
+           """)
     c.execute("""
         CREATE TABLE IF NOT EXISTS lesson_plans_v2 (
             plan_id SERIAL PRIMARY KEY,
