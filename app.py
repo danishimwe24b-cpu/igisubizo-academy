@@ -231,7 +231,7 @@ def init_db():
             created_by TEXT,
             created_at TEXT
         )
-     c.execute("""
+         c.execute("""
         CREATE TABLE IF NOT EXISTS lesson_plans_v2 (
             plan_id SERIAL PRIMARY KEY,
             teacher_name TEXT,
@@ -274,7 +274,7 @@ def init_db():
         )
     """)
 
-    c.execute("""
+       c.execute("""
         CREATE TABLE IF NOT EXISTS class_timetables (
             grade TEXT PRIMARY KEY,
             schedule_json TEXT NOT NULL,
@@ -283,12 +283,131 @@ def init_db():
         )
     """)
 
-
-
-# ====================== PAGE SETUP ======================
+    # Default Admin
+    c.execute("SELECT COUNT(*) FROM staff WHERE username='admin'")
+    if c.fetchone()[0] == 0:
+        c.execute("""
+            INSERT INTO staff (full_name, role, username, password, phone, assigned_classes, assigned_subjects, status)
+            VALUES ('Head Administrator', 'Administration', 'admin', 'admin123', '0780000000', 'ALL', 'ALL', 'Active')
+        """)
 
     conn.commit()
     conn.close()
+
+
+import random
+
+def generate_smart_timetable(subjects_dict, days, periods_per_day):
+    """Generates a balanced weekly timetable avoiding back-to-back repeats."""
+    pool = []
+    for subj, count in subjects_dict.items():
+        pool.extend([subj] * count)
+
+    total_slots = len(days) * periods_per_day
+    if len(pool) < total_slots:
+        pool.extend(["Free / Study Period"] * (total_slots - len(pool)))
+    else:
+        pool = pool[:total_slots]
+
+    random.shuffle(pool)
+    grid = {day: [] for day in days}
+    idx = 0
+    for p in range(periods_per_day):
+        for day in days:
+            if p > 0 and idx < len(pool) - 1 and pool[idx] == grid[day][p - 1]:
+                pool[idx], pool[idx + 1] = pool[idx + 1], pool[idx]
+            grid[day].append(pool[idx])
+            idx += 1
+
+    return pd.DataFrame(grid, index=[f"Period {i+1}" for i in range(periods_per_day)])
+
+
+def build_lesson_pdf(plan_dict, class_name):
+    """Generates an official Igisubizo Academy Lesson Plan PDF using ReportLab."""
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buf,
+        pagesize=A4,
+        rightMargin=1.5*cm,
+        leftMargin=1.5*cm,
+        topMargin=1.5*cm,
+        bottomMargin=1.5*cm
+    )
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle(
+        "TitleStyle",
+        parent=styles["Heading1"],
+        alignment=TA_CENTER,
+        textColor=colors.HexColor("#0B6E4F")
+    )
+    sub_style = ParagraphStyle(
+        "SubStyle",
+        parent=styles["Normal"],
+        alignment=TA_CENTER,
+        fontSize=10,
+        textColor=colors.grey
+    )
+    sec_style = ParagraphStyle(
+        "SecStyle",
+        parent=styles["Heading3"],
+        textColor=colors.HexColor("#0A3D62"),
+        spaceBefore=8,
+        spaceAfter=4
+    )
+    body_style = styles["Normal"]
+
+    elements = [
+        Paragraph("IGISUBIZO ACADEMY — LESSON PLAN & EVALUATION", title_style),
+        Paragraph(
+            f"Class: {class_name} | Date: {plan_dict.get('lesson_date', '')} | Status: {plan_dict.get('status', '')}",
+            sub_style
+        ),
+        Spacer(1, 10),
+        HRFlowable(width="100%", thickness=1, color=colors.HexColor("#0B6E4F")),
+        Spacer(1, 10)
+    ]
+
+    meta_data = [
+        ["Teacher:", str(plan_dict.get("teacher_name", "")), "Subject:", str(plan_dict.get("subject", ""))],
+        ["Topic:", str(plan_dict.get("lesson_topic", "")), "Duration:", f"{plan_dict.get('duration_mins', 40)} mins"],
+        ["Curriculum Unit:", str(plan_dict.get("curriculum_unit", "")), "Reference Book:", str(plan_dict.get("linked_book", ""))],
+        ["Materials:", str(plan_dict.get("materials_needed", "")), "Assessment:", str(plan_dict.get("assessment_method", ""))],
+    ]
+    t = Table(meta_data, colWidths=[3.2*cm, 5.8*cm, 3.2*cm, 5.8*cm])
+    t.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#EEF6F3")),
+        ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#EEF6F3")),
+        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
+        ("FONTNAME", (2, 0), (2, -1), "Helvetica-Bold"),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("PADDING", (0, 0), (-1, -1), 5),
+    ]))
+    elements.extend([t, Spacer(1, 10)])
+
+    sections = [
+        ("1. Learning Objectives", plan_dict.get("learning_objectives", "")),
+        ("2. Time Breakdown", plan_dict.get("time_breakdown", "")),
+        ("3. Teaching & Learning Activities", plan_dict.get("lesson_activities", "")),
+        ("4. Differentiation / Special Needs Support", plan_dict.get("differentiation", "")),
+        (
+            "5. Class Exercises & Homework",
+            f"Exercises: {plan_dict.get('exercises_given', '')}<br/>Homework: {plan_dict.get('homework', '')}"
+        ),
+        (
+            f"6. Post-Lesson Evaluation ({plan_dict.get('objective_achieved', '')})",
+            f"Comment: {plan_dict.get('overall_comment', '')}<br/>"
+            f"Challenges: {plan_dict.get('challenges', '')}<br/>"
+            f"Next Steps: {plan_dict.get('next_steps', '')}"
+        )
+    ]
+    for heading, content in sections:
+        elements.append(Paragraph(heading, sec_style))
+        elements.append(Paragraph(str(content or "N/A").replace("\n", "<br/>"), body_style))
+
+    doc.build(elements)
+    buf.seek(0)
+    return buf.getvalue()
     
     
 # ====================== PAGE SETUP ======================
