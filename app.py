@@ -5,6 +5,7 @@ import psycopg2
 import datetime
 import io
 import os
+import base64
 from reportlab.lib.pagesizes import A4
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image, HRFlowable
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -299,29 +300,47 @@ def init_db():
 
 import random
 
-def generate_smart_timetable(subjects_dict, days, periods_per_day):
-    """Generates a balanced weekly timetable avoiding back-to-back repeats."""
-    pool = []
-    for subj, count in subjects_dict.items():
-        pool.extend([subj] * count)
+def generate_school_master_timetable(classes_list, subjects_list, staff_df, days, periods_per_day):
+    """Generates a clash-free master timetable across all classes and assigns teachers automatically."""
+    # Map each (class, subject) to an assigned teacher from the staff table
+    teacher_map = {}
+    if not staff_df.empty:
+        teachers = staff_df[staff_df["role"] != "Administration"]
+        for cls in classes_list:
+            for subj in subjects_list:
+                matched_teacher = "Unassigned"
+                for _, row in teachers.iterrows():
+                    t_classes = str(row.get("assigned_classes", ""))
+                    t_subjs = str(row.get("assigned_subjects", ""))
+                    cls_ok = ("ALL" in t_classes) or (cls in [c.strip() for c in t_classes.split(",")])
+                    subj_ok = ("ALL" in t_subjs) or (subj in [s.strip() for s in t_subjs.split(",")])
+                    if cls_ok and subj_ok:
+                        matched_teacher = row["full_name"]
+                        break
+                teacher_map[(cls, subj)] = matched_teacher
 
-    total_slots = len(days) * periods_per_day
-    if len(pool) < total_slots:
-        pool.extend(["Free / Study Period"] * (total_slots - len(pool)))
-    else:
-        pool = pool[:total_slots]
+    master_rows = []
+    # Track busy teachers per (day, period) to avoid double-booking
+    busy_teachers = {(d, p): set() for d in days for p in range(1, periods_per_day + 1)}
 
-    random.shuffle(pool)
-    grid = {day: [] for day in days}
-    idx = 0
-    for p in range(periods_per_day):
-        for day in days:
-            if p > 0 and idx < len(pool) - 1 and pool[idx] == grid[day][p - 1]:
-                pool[idx], pool[idx + 1] = pool[idx + 1], pool[idx]
-            grid[day].append(pool[idx])
-            idx += 1
+    for cls in classes_list:
+        for p in range(1, periods_per_day + 1):
+            row_data = {"Class": cls, "Period": f"Period {p}"}
+            for day in days:
+                candidates = list(subjects_list)
+                random.shuffle(candidates)
+                chosen_cell = "Free / Study"
+                for subj in candidates:
+                    t_name = teacher_map.get((cls, subj), "Unassigned")
+                    if t_name == "Unassigned" or t_name not in busy_teachers[(day, p)]:
+                        chosen_cell = f"{subj} ({t_name})" if t_name != "Unassigned" else subj
+                        if t_name != "Unassigned":
+                            busy_teachers[(day, p)].add(t_name)
+                        break
+                row_data[day] = chosen_cell
+            master_rows.append(row_data)
 
-    return pd.DataFrame(grid, index=[f"Period {i+1}" for i in range(periods_per_day)])
+    return pd.DataFrame(master_rows)
 
 
 def build_lesson_pdf(plan_dict, class_name):
@@ -1092,18 +1111,50 @@ elif menu == "Attendance":
             ORDER BY date DESC
         """, params=(teacher_name,))
         st.dataframe(t_hist, use_container_width=True)
-    # -------------------- TAB 3: LESSON PREPARATION, RESOURCES & TIMETABLE --------------------
+        # -------------------- TAB 3: LESSON PREP, ADMIN REVIEW, BOOKS & MASTER TIMETABLE --------------------
     with tab_lesson:
-        st.subheader(f"Lesson Management Hub ({sel_class} — {date_str})")
+        st.subheader(f"Academic & Lesson Management Hub ({sel_class} — {date_str})")
 
-        sub_prep, sub_books, sub_timetable = st.tabs([
-            "📝 Lesson Prep & Evaluation",
-            "📚 Books & Learning Materials",
-            "🗓️ Class Timetable"
-        ])
+        # Ensure all required tables and review columns exist in Neon PostgreSQL
+        _init_c = get_conn()
+        _init_c.execute("""CREATE TABLE IF NOT EXISTS lesson_plans_v2 (
+            plan_id SERIAL PRIMARY KEY, teacher_name TEXT, grade TEXT, lesson_date TEXT, status TEXT,
+            subject TEXT, lesson_topic TEXT, curriculum_unit TEXT, duration_mins INTEGER, time_breakdown TEXT,
+            learning_objectives TEXT, materials_needed TEXT, linked_book TEXT, lesson_activities TEXT,
+            differentiation TEXT, assessment_method TEXT, exercises_given TEXT, homework TEXT,
+            objective_achieved TEXT, overall_comment TEXT, challenges TEXT, next_steps TEXT,
+            admin_status TEXT DEFAULT 'Pending Review', admin_feedback TEXT DEFAULT '', updated_at TEXT)""")
+        _init_c.execute("ALTER TABLE lesson_plans_v2 ADD COLUMN IF NOT EXISTS admin_status TEXT DEFAULT 'Pending Review'")
+        _init_c.execute("ALTER TABLE lesson_plans_v2 ADD COLUMN IF NOT EXISTS admin_feedback TEXT DEFAULT ''")
+        _init_c.execute("""CREATE TABLE IF NOT EXISTS school_resources (
+            res_id SERIAL PRIMARY KEY, title TEXT NOT NULL, subject TEXT NOT NULL, grade_level TEXT NOT NULL,
+            resource_type TEXT NOT NULL, file_name TEXT, file_bytes BYTEA, url_link TEXT, uploaded_by TEXT, uploaded_at TEXT)""")
+        _init_c.execute("""CREATE TABLE IF NOT EXISTS master_timetable (
+            id INTEGER PRIMARY KEY, schedule_json TEXT NOT NULL, updated_by TEXT, updated_at TEXT)""")
+        _init_c.commit()
+        _init_c.close()
 
         current_teacher = st.session_state.get("user_name", "Teacher")
-        is_admin = st.session_state.get("user_role") == "Administration"
+        is_admin_user = (
+            st.session_state.get("user_role") == "Administration"
+            or st.session_state.get("username") == "admin"
+        )
+
+        # Dynamic tabs: Admin gets the Review Inbox tab automatically
+        if is_admin_user:
+            sub_prep, sub_review, sub_books, sub_timetable = st.tabs([
+                "📝 Lesson Prep & Evaluation",
+                "📋 Admin Lesson Review",
+                "📚 Books & Teaching Materials",
+                "🗓️ Master & Staff Timetable"
+            ])
+        else:
+            sub_prep, sub_books, sub_timetable = st.tabs([
+                "📝 Lesson Prep & Evaluation",
+                "📚 Books & Teaching Materials",
+                "🗓️ School & Staff Timetable"
+            ])
+            sub_review = None
 
         # =====================================================================
         # SUB-TAB 1: LESSON PREPARATION & POST-LESSON EVALUATION
@@ -1114,19 +1165,27 @@ elif menu == "Attendance":
                 params=(sel_class,)
             )
             books_df = read_sql(
-                "SELECT res_id, title, subject, grade_level, resource_type, file_name, url_link FROM school_resources WHERE grade_level = ? OR grade_level = 'ALL'",
+                "SELECT res_id, title, subject, grade_level, resource_type, file_name, url_link "
+                "FROM school_resources WHERE grade_level = ? OR grade_level = 'ALL'",
                 params=(sel_class,)
             )
-
             book_options = ["None"] + [f"{r['title']} ({r['subject']})" for _, r in books_df.iterrows()]
 
-            col_load1, col_load2 = st.columns([3, 1])
+            col_load1, col_load2 = st.columns()
             lesson_choices = ["➕ Create New Lesson"] + [
-                f"[{r['status']}] {r['lesson_date']} - {r['subject']}: {r['lesson_topic']} ({r['teacher_name']})"
+                f"[{r['status']} | {r.get('admin_status', 'Pending')}] {r['lesson_date']} - {r['subject']}: {r['lesson_topic']}"
                 for _, r in past_df.iterrows()
             ]
-            selected_record = col_load1.selectbox("Load Saved Draft / Duplicate Past Lesson:", lesson_choices)
-            is_duplicate = col_load2.checkbox("Duplicate as New", help="Copy a past lesson onto today's date.")
+            selected_record = col_load1.selectbox(
+                "Load Saved Draft / Duplicate Past Lesson:",
+                lesson_choices,
+                key=f"load_lesson_{sel_class}"
+            )
+            is_duplicate = col_load2.checkbox(
+                "Duplicate as New",
+                help="Copy a past lesson onto today's date.",
+                key=f"dup_lesson_{sel_class}"
+            )
 
             prefill = {}
             edit_id = None
@@ -1136,35 +1195,78 @@ elif menu == "Attendance":
                 if not is_duplicate:
                     edit_id = int(prefill["plan_id"])
 
-            # Quick Book Access Expander for Teachers
+            # Show Admin Review Feedback banner if Admin reviewed this lesson
+            if prefill and prefill.get("admin_feedback"):
+                st.info(f"**👑 Administrator Review ({prefill.get('admin_status', 'Reviewed')}):** {prefill.get('admin_feedback')}")
+
+            # Quick In-App Book Viewer right inside Lesson Prep
             if not books_df.empty:
-                with st.expander("📖 Open Reference Books / Materials for this Class"):
+                with st.expander("📖 Open Reference Books / Teaching Materials While Preparing"):
                     for _, b in books_df.iterrows():
-                        bcol1, bcol2 = st.columns([3, 1])
-                        bcol1.write(f"**{b['title']}** — *{b['subject']}*")
+                        bcol1, bcol2, bcol3 = st.columns()
+                        bcol1.write(f"**📘 {b['title']}** — *{b['subject']}*")
                         if b["resource_type"] == "Offline File":
-                            file_rec = read_sql("SELECT file_bytes FROM school_resources WHERE res_id = ?", params=(int(b["res_id"]),))
-                            if not file_rec.empty and file_rec.iloc[0]["file_bytes"] is not None:
-                                bcol2.download_button(
-                                    label="📥 Download Book",
-                                    data=bytes(file_rec.iloc[0]["file_bytes"]),
+                            if bcol2.button("📖 Read Here", key=f"prep_read_{sel_class}_{b['res_id']}"):
+                                st.session_state["prep_active_book"] = int(b["res_id"])
+                            file_rec = read_sql(
+                                "SELECT file_bytes FROM school_resources WHERE res_id = ?",
+                                params=(int(b["res_id"]),)
+                            )
+                            if not file_rec.empty and file_rec.iloc["file_bytes"] is not None:
+                                bcol3.download_button(
+                                    label="📥 Download",
+                                    data=bytes(file_rec.iloc["file_bytes"]),
                                     file_name=b["file_name"] or "book.pdf",
-                                    key=f"prep_dl_{b['res_id']}"
+                                    key=f"prep_dl_{sel_class}_{b['res_id']}"
                                 )
                         elif b["url_link"]:
                             bcol2.link_button("🔗 Open Link", b["url_link"])
 
-            with st.form("lesson_prep_form"):
+                    if st.session_state.get("prep_active_book"):
+                        b_id = st.session_state["prep_active_book"]
+                        b_data = read_sql(
+                            "SELECT title, file_name, file_bytes FROM school_resources WHERE res_id = ?",
+                            params=(int(b_id),)
+                        )
+                        if not b_data.empty and b_data.iloc["file_bytes"] is not None:
+                            if st.button("❌ Close Reader", key=f"close_prep_reader_{sel_class}"):
+                                st.session_state["prep_active_book"] = None
+                                st.rerun()
+                            raw_b = bytes(b_data.iloc["file_bytes"])
+                            if (b_data.iloc["file_name"] or "").lower().endswith(".pdf"):
+                                b64 = base64.b64encode(raw_b).decode("utf-8")
+                                st.markdown(
+                                    f'<iframe src="data:application/pdf;base64,{b64}" width="100%" height="500"></iframe>',
+                                    unsafe_allow_html=True
+                                )
+                            else:
+                                st.text_area("Content", raw_b.decode("utf-8", errors="ignore"), height=350)
+
+            with st.form(f"lesson_prep_form_{sel_class}"):
                 st.markdown("### 1️⃣ Lesson Plan Details")
 
-                st_col1, st_col2, st_col3 = st.columns([2, 2, 1])
+                st_col1, st_col2, st_col3 = st.columns()
                 default_subj_idx = SUBJECT_LIST.index(prefill["subject"]) if prefill.get("subject") in SUBJECT_LIST else 0
                 subject = st_col1.selectbox("Subject *", SUBJECT_LIST, index=default_subj_idx)
-                lesson_topic = st_col2.text_input("Lesson Topic *", value=prefill.get("lesson_topic") or "", placeholder="e.g., Linear Equations")
-                duration_mins = st_col3.number_input("Duration (mins)", min_value=15, max_value=240, value=int(prefill.get("duration_mins") or 40), step=5)
+                lesson_topic = st_col2.text_input(
+                    "Lesson Topic *",
+                    value=prefill.get("lesson_topic") or "",
+                    placeholder="e.g., Linear Equations"
+                )
+                duration_mins = st_col3.number_input(
+                    "Duration (mins)",
+                    min_value=15,
+                    max_value=240,
+                    value=int(prefill.get("duration_mins") or 40),
+                    step=5
+                )
 
                 cu_col1, cu_col2 = st.columns(2)
-                curriculum_unit = cu_col1.text_input("Curriculum Unit / Competence", value=prefill.get("curriculum_unit") or "", placeholder="e.g., Unit 3: Algebra")
+                curriculum_unit = cu_col1.text_input(
+                    "Curriculum Unit / Competence",
+                    value=prefill.get("curriculum_unit") or "",
+                    placeholder="e.g., Unit 3: Algebra"
+                )
                 default_book_idx = book_options.index(prefill["linked_book"]) if prefill.get("linked_book") in book_options else 0
                 linked_book = cu_col2.selectbox("Reference Book / Material Used", book_options, index=default_book_idx)
 
@@ -1188,8 +1290,7 @@ elif menu == "Attendance":
 
                 lesson_activities = st.text_area(
                     "📝 Teaching & Learning Activities",
-                    value=prefill.get("lesson_activities") or "",
-                    placeholder="Step-by-step introduction, teacher explanation, and student activities..."
+                    value=prefill.get("lesson_activities") or "",                     placeholder="Step-by-step introduction, teacher explanation, and student activities..."
                 )
 
                 diff_col1, diff_col2 = st.columns(2)
@@ -1198,7 +1299,14 @@ elif menu == "Attendance":
                     value=prefill.get("differentiation") or "",
                     placeholder="Support for struggling learners or extension tasks for fast learners..."
                 )
-                assess_opts = ["Oral Questioning", "Written Classwork", "Exit Ticket / Quick Quiz", "Group Presentation", "Practical Observation", "Homework Check"]
+                assess_opts = [
+                    "Oral Questioning",
+                    "Written Classwork",
+                    "Exit Ticket / Quick Quiz",
+                    "Group Presentation",
+                    "Practical Observation",
+                    "Homework Check"
+                ]
                 default_assess = assess_opts.index(prefill["assessment_method"]) if prefill.get("assessment_method") in assess_opts else 0
                 assessment_method = diff_col2.selectbox("📋 Assessment Method", assess_opts, index=default_assess)
 
@@ -1217,14 +1325,19 @@ elif menu == "Attendance":
                 st.markdown("---")
                 st.markdown("### 2️⃣ Post-Lesson Evaluation")
 
-                achieved_opts = ["Pending (Not Taught Yet)", "Yes - Fully Achieved", "Partially Achieved", "No - Needs Reteaching"]
+                achieved_opts = [
+                    "Pending (Not Taught Yet)",
+                    "Yes - Fully Achieved",
+                    "Partially Achieved",
+                    "No - Needs Reteaching"
+                ]
                 default_ach = achieved_opts.index(prefill["objective_achieved"]) if prefill.get("objective_achieved") in achieved_opts else 0
                 objective_achieved = st.selectbox("Was the learning objective achieved?", achieved_opts, index=default_ach)
 
                 overall_comment = st.text_area(
                     "💬 Overall Comment on Objective Achievement",
                     value=prefill.get("overall_comment") or "",
-                    placeholder="Required when marking lesson as Completed..."
+                    placeholder="Required when sending report to Administrator..."
                 )
 
                 ev1, ev2 = st.columns(2)
@@ -1240,35 +1353,420 @@ elif menu == "Attendance":
                 )
 
                 btn1, btn2 = st.columns(2)
-                save_draft = btn1.form_submit_button("💾 Save as Draft (Before Class)", use_container_width=True, key=f"draft_btn_{sel_class}")
-                save_final = btn2.form_submit_button("✅ Submit Completed Report", type="primary", use_container_width=True, key=f"final_btn_{sel_class}")
+                save_draft = btn1.form_submit_button("💾 Save as Draft (Before Class)", use_container_width=True)
+                save_final = btn2.form_submit_button("📤 Send Report to Administrator", type="primary", use_container_width=True)
 
-                
                 if save_draft or save_final:
                     if not lesson_topic.strip() or not learning_objectives.strip():
                         st.error("⚠️ Please fill in Lesson Topic and Learning Objectives (*).")
-                    elif save_final and (objective_achieved == "Pending (Not Taught Yet)" or not overall_comment.strip()):
-                        st.error("⚠️ Please select objective status and add an Overall Comment.")
+                    elif save_final and not overall_comment.strip():
+                        st.error("⚠️ Please add an Overall Comment before sending to Administrator.")
                     else:
-                        status_val = "Draft" if save_draft else "Completed"
+                        status_val = "Draft" if save_draft else "Submitted"
+                        admin_st = "Not Submitted" if save_draft else "Pending Review"
                         now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
                         conn = get_conn()
-
-
                         if edit_id:
-                            conn.execute("""UPDATE lesson_plans_v2 SET
+                            conn.execute(
+                                """UPDATE lesson_plans_v2 SET
                                 teacher_name=?, lesson_date=?, status=?, subject=?, lesson_topic=?, curriculum_unit=?,
                                 duration_mins=?, time_breakdown=?, learning_objectives=?, materials_needed=?,
                                 linked_book=?, lesson_activities=?, differentiation=?, assessment_method=?,
                                 exercises_given=?, homework=?, objective_achieved=?, overall_comment=?,
-                                challenges=?, next_steps=?, updated_at=?
-                                WHERE plan_id=?""", (
-                                current_teacher, str(date_str), status_val, subject, lesson_topic, curriculum_unit,
+                                challenges=?, next_steps=?, admin_status=?, updated_at=?
+                                WHERE plan_id=?""",
+                                (
+                                    current_teacher, str(date_str), status_val, subject, lesson_topic, curriculum_unit,
+                                    duration_mins, time_breakdown, learning_objectives, materials_needed,
+                                    linked_book, lesson_activities, differentiation, assessment_method,
+                                    exercises_given, homework, objective_achieved, overall_comment,
+                                    challenges, next_steps, admin_st, now_str, edit_id
+                                )
+                            )
+                        else:
+                            conn.execute(
+                                """INSERT INTO lesson_plans_v2 (
+                                teacher_name, grade, lesson_date, status, subject, lesson_topic, curriculum_unit,
                                 duration_mins, time_breakdown, learning_objectives, materials_needed,
                                 linked_book, lesson_activities, differentiation, assessment_method,
                                 exercises_given, homework, objective_achieved, overall_comment,
-                                challenges, next_steps, now_str, edit_id
-                            ))
+                                challenges, next_steps, admin_status, updated_at
+                                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                                (
+                                    current_teacher, sel_class, str(date_str), status_val, subject, lesson_topic, curriculum_unit,
+                                    duration_mins, time_breakdown, learning_objectives, materials_needed,
+                                    linked_book, lesson_activities, differentiation, assessment_method,
+                                    exercises_given, homework, objective_achieved, overall_comment,
+                                    challenges, next_steps, admin_st, now_str
+                                )
+                            )
+                        conn.commit()
+                        conn.close()
+                        st.success(f"✅ Lesson **{status_val}**! Administrator can now review everything.")
+                        st.rerun()
+
+            if prefill:
+                pdf_bytes = build_lesson_pdf(prefill, sel_class)
+                st.download_button(
+                    "📄 Download Official Lesson Plan (PDF)",
+                    data=pdf_bytes,
+                    file_name=f"Lesson_{sel_class}_{prefill.get('subject')}_{prefill.get('lesson_date')}.pdf",
+                    mime="application/pdf",
+                    key=f"pdf_dl_{sel_class}_{prefill.get('plan_id')}"
+                )
+
+        # =====================================================================
+        # SUB-TAB 2 (ADMIN ONLY): ADMINISTRATOR LESSON REVIEW & APPROVAL INBOX
+        # =====================================================================
+        if is_admin_user and sub_review is not None:
+            with sub_review:
+                st.markdown("### 📋 Administrator Lesson Plan & Evaluation Review")
+                st.caption("View all submitted teacher lesson plans, read full lesson details, and send approval or feedback.")
+
+                rf1, rf2, rf3 = st.columns(3)
+                rev_class = rf1.selectbox("Filter Class", ["ALL"] + CLASS_LEVELS, key="rev_filter_cls")
+                rev_status = rf2.selectbox("Review Status", ["ALL", "Pending Review", "Approved", "Needs Revision"], key="rev_filter_st")
+                rev_only_sub = rf3.checkbox("Show Submitted Only", value=True, key="rev_only_sub")
+
+                all_plans_df = read_sql("SELECT * FROM lesson_plans_v2 ORDER BY plan_id DESC")
+                if not all_plans_df.empty:
+                    if rev_only_sub:
+                        all_plans_df = all_plans_df[all_plans_df["status"] == "Submitted"]
+                    if rev_class != "ALL":
+                        all_plans_df = all_plans_df[all_plans_df["grade"] == rev_class]
+                    if rev_status != "ALL":
+                        all_plans_df = all_plans_df[all_plans_df["admin_status"] == rev_status]
+
+                if all_plans_df.empty:
+                    st.info("No teacher lesson plans match the selected filter.")
+                else:
+                    for _, plan in all_plans_df.iterrows():
+                        pid = int(plan["plan_id"])
+                        header_label = (
+                            f"[{plan.get('admin_status', 'Pending Review')}] "
+                            f"{plan['lesson_date']} | {plan['grade']} — {plan['subject']}: {plan['lesson_topic']} "
+                            f"(Teacher: {plan['teacher_name']})"
+                        )
+                        with st.expander(header_label, expanded=(plan.get("admin_status") == "Pending Review")):
+                            m1, m2, m3 = st.columns(3)
+                            m1.markdown(f"**Teacher:** {plan['teacher_name']}  \n**Class:** {plan['grade']}")
+                            m2.markdown(f"**Subject:** {plan['subject']}  \n**Duration:** {plan['duration_mins']} mins")
+                            m3.markdown(f"**Unit:** {plan.get('curriculum_unit') or 'N/A'}  \n**Book:** {plan.get('linked_book') or 'None'}")
+
+                            st.markdown(f"**🎯 Learning Objectives:**\n{plan.get('learning_objectives') or 'N/A'}")
+                            st.markdown(f"**⏱️ Time Breakdown:** {plan.get('time_breakdown') or 'N/A'} | **🧰 Materials:** {plan.get('materials_needed') or 'N/A'}")
+                            st.markdown(f"**📝 Teaching & Learning Activities:**\n{plan.get('lesson_activities') or 'N/A'}")
+                            st.markdown(f"**🧩 Differentiation:** {plan.get('differentiation') or 'N/A'} | **📋 Assessment:** {plan.get('assessment_method') or 'N/A'}")
+                            st.markdown(f"**✍️ Exercises:** {plan.get('exercises_given') or 'N/A'}  \n**🏠 Homework:** {plan.get('homework') or 'N/A'}")
+                            st.markdown("---")
+                            st.markdown(f"**📊 Objective Achieved:** `{plan.get('objective_achieved')}`")
+                            st.markdown(f"**💬 Teacher Evaluation Comment:** {plan.get('overall_comment') or 'N/A'}")
+                            st.markdown(f"**⚠️ Challenges:** {plan.get('challenges') or 'N/A'}  \n**➡️ Next Steps:** {plan.get('next_steps') or 'N/A'}")
+
+                            with st.form(f"admin_rev_form_{pid}"):
+                                ac1, ac2 = st.columns(2)
+                                new_adm_status = ac1.selectbox(
+                                    "Decision",
+                                    ["Approved", "Needs Revision", "Pending Review"],
+                                    index=["Approved", "Needs Revision", "Pending Review"].index(
+                                        plan.get("admin_status") if plan.get("admin_status") in ["Approved", "Needs Revision", "Pending Review"] else "Pending Review"
+                                    )
+                                )
+                                adm_comment = ac2.text_input(
+                                    "Administrator Feedback to Teacher",
+                                    value=plan.get("admin_feedback") or "",
+                                    placeholder="Write remarks or approval note..."
+                                )
+                                if st.form_submit_button("✅ Save Review & Notify Teacher"):
+                                    conn = get_conn()
+                                    conn.execute(
+                                        "UPDATE lesson_plans_v2 SET admin_status=?, admin_feedback=? WHERE plan_id=?",
+                                        (new_adm_status, adm_comment, pid)
+                                    )
+                                    conn.commit()
+                                    conn.close()
+                                    st.success("Review saved!")
+                                    st.rerun()
+
+                            rev_pdf = build_lesson_pdf(plan.to_dict(), plan["grade"])
+                            st.download_button(
+                                "📄 Download Lesson Report (PDF)",
+                                data=rev_pdf,
+                                file_name=f"Review_{plan['grade']}_{plan['subject']}_{plan['lesson_date']}.pdf",
+                                mime="application/pdf",
+                                key=f"rev_pdf_{pid}"
+                            )
+
+        # =====================================================================
+        # SUB-TAB 3: BULK BOOK & TEACHING MATERIAL UPLOADER + IN-APP READER
+        # =====================================================================
+        with sub_books:
+            st.markdown("### 📚 School Books, Teaching Guides & Learning Materials")
+
+            if is_admin_user:
+                st.info("👑 **Administrator Mode:** Upload multiple books/documents at once or add online links for teachers.")
+                with st.expander("➕ Upload Books, Documents or Links (Admin)", expanded=True):
+                    with st.form("bulk_upload_books_form", clear_on_submit=True):
+                        b1, b2, b3 = st.columns(3)
+                        res_title_prefix = b1.text_input(
+                            "Title (or Category Prefix for Multiple Files) *",
+                            placeholder="e.g., P4 Mathematics Term 1"
+                        )
+                        res_subj = b2.selectbox("Subject *", ["ALL"] + SUBJECT_LIST)
+                        res_class = b3.selectbox("Target Class", ["ALL"] + CLASS_LEVELS)
+
+                        uploaded_files = st.file_uploader(
+                            "Upload One or Many Books/Documents (PDF, DOCX, PPTX, TXT)",
+                            type=["pdf", "docx", "pptx", "txt", "epub"],
+                            accept_multiple_files=True
+                        )
+                        url_link = st.text_input(
+                            "And/Or Paste Online Resource URL Link (e.g., REB e-Learning / Google Drive)",
+                            placeholder="https://..."
+                        )
+
+                        if st.form_submit_button("📤 Upload & Publish to All Teachers", type="primary"):
+                            if not uploaded_files and not url_link.strip():
+                                st.error("Please upload at least one book/document OR paste a web link.")
+                            elif url_link.strip() and not uploaded_files and not res_title_prefix.strip():
+                                st.error("Please provide a Title for the online link.")
+                            else:
+                                conn = get_conn()
+                                now_d = datetime.datetime.now().strftime("%Y-%m-%d")
+                                count_added = 0
+
+                                if uploaded_files:
+                                    for uf in uploaded_files:
+                                        f_bytes = uf.read()
+                                        clean_name = uf.name
+                                        full_title = f"{res_title_prefix.strip()} - {clean_name}" if res_title_prefix.strip() else clean_name
+                                        conn.execute(
+                                            """INSERT INTO school_resources
+                                            (title, subject, grade_level, resource_type, file_name, file_bytes, url_link, uploaded_by, uploaded_at)
+                                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                            (
+                                                full_title, res_subj, res_class, "Offline File", clean_name,
+                                                psycopg2.Binary(f_bytes), "", current_teacher, now_d
+                                            )
+                                        )
+                                        count_added += 1
+
+                                if url_link.strip():
+                                    link_title = res_title_prefix.strip() or f"{res_subj} Online Resource"
+                                    conn.execute(
+                                        """INSERT INTO school_resources
+                                        (title, subject, grade_level, resource_type, file_name, file_bytes, url_link, uploaded_by, uploaded_at)
+                                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                        (
+                                            link_title, res_subj, res_class, "Online Link", "", None,
+                                            url_link.strip(), current_teacher, now_d
+                                        )
+                                    )
+                                    count_added += 1
+
+                                conn.commit()
+                                conn.close()
+                                st.success(f"✅ Successfully published **{count_added}** teaching/learning material(s)!")
+                                st.rerun()
+
+            if st.session_state.get("active_book_id") is not None:
+                active_id = st.session_state["active_book_id"]
+                book_row = read_sql(
+                    "SELECT title, subject, grade_level, file_name, file_bytes FROM school_resources WHERE res_id = ?",
+                    params=(int(active_id),)
+                )
+                if not book_row.empty and book_row.iloc[0]["file_bytes"] is not None:
+                    with st.container(border=True):
+                        hc1, hc2 = st.columns([4, 1])
+                        hc1.markdown(f"### 📖 Reading in App: {book_row.iloc[0]['title']}")
+                        if hc2.button("❌ Close Book", key="close_lib_reader", use_container_width=True):
+                            st.session_state["active_book_id"] = None
+                            st.rerun()
+
+                        raw_bytes = bytes(book_row.iloc[0]["file_bytes"])
+                        fname = (book_row.iloc[0]["file_name"] or "").lower()
+
+                        if fname.endswith(".pdf"):
+                            b64_pdf = base64.b64encode(raw_bytes).decode("utf-8")
+                            st.markdown(
+                                f'<iframe src="data:application/pdf;base64,{b64_pdf}" width="100%" height="700" type="application/pdf"></iframe>',
+                                unsafe_allow_html=True
+                            )
+                        elif fname.endswith(".txt"):
+                            st.text_area("Book Text", value=raw_bytes.decode("utf-8", errors="ignore"), height=550)
+                        else:
+                            st.info("Click below to open this document on your device:")
+                            st.download_button(
+                                "📥 Open / Download Document",
+                                data=raw_bytes,                                 file_name=book_row.iloc[0]["file_name"] or "document",
+                                key="reader_doc_dl"
+                            )
+
+            st.markdown("#### 📖 Available Books & Teaching Materials")
+            fc1, fc2 = st.columns(2)
+            f_subj = fc1.selectbox("Filter Subject", ["ALL"] + SUBJECT_LIST, key="lib_f_subj")
+            f_cls = fc2.selectbox("Filter Class", ["ALL"] + CLASS_LEVELS, key="lib_f_cls")
+
+            lib_df = read_sql(
+                "SELECT res_id, title, subject, grade_level, resource_type, file_name, url_link, uploaded_at "
+                "FROM school_resources ORDER BY res_id DESC"
+            )
+            if not lib_df.empty:
+                if f_subj != "ALL":
+                    lib_df = lib_df[(lib_df["subject"] == f_subj) | (lib_df["subject"] == "ALL")]
+                if f_cls != "ALL":
+                    lib_df = lib_df[(lib_df["grade_level"] == f_cls) | (lib_df["grade_level"] == "ALL")]
+
+            if lib_df.empty:
+                st.info("No books or teaching materials uploaded yet.")
+            else:
+                for _, item in lib_df.iterrows():
+                    rid = int(item["res_id"])
+                    with st.container(border=True):
+                        r1, r2, r3, r4 = st.columns([3, 1.3, 1.3, 0.7])
+                        r1.markdown(
+                            f"**📘 {item['title']}**  \n"
+                            f"Subject: `{item['subject']}` | Class: `{item['grade_level']}` | Added: `{item['uploaded_at']}`"
+                        )
+                        if item["resource_type"] == "Offline File":
+                            if r2.button("📖 Open in App", key=f"open_app_{rid}", type="primary", use_container_width=True):
+                                st.session_state["active_book_id"] = rid
+                                st.rerun()
+
+                            f_data = read_sql("SELECT file_bytes FROM school_resources WHERE res_id = ?", params=(rid,))
+                            if not f_data.empty and f_data.iloc[0]["file_bytes"] is not None:
+                                r3.download_button(
+                                    "📥 Download",
+                                    data=bytes(f_data.iloc[0]["file_bytes"]),
+                                    file_name=item["file_name"] or "book.pdf",
+                                    key=f"dl_lib_{rid}",
+                                    use_container_width=True
+                                )
+                        elif item["url_link"]:
+                            r2.link_button("🔗 Open Link", item["url_link"], use_container_width=True)
+
+                        if is_admin_user:
+                            if r4.button("🗑️", key=f"del_lib_{rid}", help="Remove material"):
+                                if st.session_state.get("active_book_id") == rid:
+                                    st.session_state["active_book_id"] = None
+                                conn = get_conn()
+                                conn.execute("DELETE FROM school_resources WHERE res_id = ?", (rid,))
+                                conn.commit()
+                                conn.close()
+                                st.rerun()
+
+        # =====================================================================
+        # SUB-TAB 4: MASTER SCHOOL TIMETABLE GENERATOR FOR ALL STAFF
+        # =====================================================================
+        with sub_timetable:
+            st.markdown("### 🗓️ School Master Timetable (All Classes & Staff)")
+
+            tt_db = read_sql("SELECT schedule_json, updated_by, updated_at FROM master_timetable WHERE id = 1")
+
+            if is_admin_user:
+                with st.expander("⚙️ Admin: Auto-Generate Clash-Free Timetable for All Staff & Classes", expanded=tt_db.empty):
+                    st.caption("Generates a school-wide timetable across all classes and assigns teachers without double-booking.")
+                    tc1, tc2, tc3 = st.columns(3)
+                    sel_tt_classes = tc1.multiselect("Classes to Schedule", CLASS_LEVELS, default=CLASS_LEVELS)
+                    sel_tt_days = tc2.multiselect(
+                        "School Days",
+                        ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+                        default=["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+                    )
+                    num_periods = tc3.number_input("Periods per Day", min_value=4, max_value=12, value=7, key="master_periods")
+
+                    if st.button("⚡ Generate Master Timetable for All Staff", type="primary", key="gen_master_tt_btn"):
+                        if not sel_tt_classes or not sel_tt_days:
+                            st.error("Please select at least one class and one school day.")
+                        else:
+                            staff_all = read_sql(
+                                "SELECT full_name, role, assigned_classes, assigned_subjects FROM staff WHERE status = 'Active'"
+                            )
+                            gen_master = generate_school_master_timetable(
+                                sel_tt_classes, SUBJECT_LIST, staff_all, sel_tt_days, int(num_periods)
+                            )
+                            st.session_state["master_tt_df"] = gen_master
+                            st.success("✅ Master timetable generated! Edit any cell below if needed, then click **Save & Publish**.")
+
+            if "master_tt_df" in st.session_state:
+                active_tt_df = st.session_state["master_tt_df"]
+            elif not tt_db.empty:
+                active_tt_df = pd.read_json(io.StringIO(tt_db.iloc[0]["schedule_json"]))
+            else:
+                active_tt_df = None
+
+            if active_tt_df is None:
+                st.info("No master school timetable has been published yet.")
+            else:
+                view_mode = st.radio(
+                    "View Timetable By:",
+                    [
+                        f"🏫 Selected Class ({sel_class})",
+                        f"👨‍🏫 My Teaching Schedule ({current_teacher})",
+                        "🌐 Full School Master Timetable"
+                    ],
+                    horizontal=True,
+                    key="tt_view_mode"
+                )
+
+                if is_admin_user:
+                    st.markdown("#### ✏️ Admin Live Editor (Click any cell to update subject or teacher)")
+                    edited_master = st.data_editor(
+                        active_tt_df,
+                        use_container_width=True,
+                        num_rows="dynamic",
+                        key="master_tt_editor"
+                    )
+
+                    sc1, sc2 = st.columns(2)
+                    if sc1.button("💾 Save & Publish Master Timetable", type="primary", key="save_master_tt_btn"):
+                        j_str = edited_master.to_json()
+                        now_s = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+                        conn = get_conn()
+                        conn.execute(
+                            """INSERT INTO master_timetable (id, schedule_json, updated_by, updated_at)
+                            VALUES (1, ?, ?, ?)
+                            ON CONFLICT (id) DO UPDATE SET
+                                schedule_json = EXCLUDED.schedule_json,
+                                updated_by = EXCLUDED.updated_by,
+                                updated_at = EXCLUDED.updated_at""",
+                            (j_str, current_teacher, now_s)
+                        )
+                        conn.commit()
+                        conn.close()
+                        st.session_state["master_tt_df"] = edited_master
+                        st.success("✅ Master timetable saved and visible to all staff!")
+
+                    if not tt_db.empty:
+                        sc2.caption(f"Last updated by **{tt_db.iloc[0]['updated_by']}** on {tt_db.iloc[0]['updated_at']}")
+                    display_df = edited_master
+                else:
+                    display_df = active_tt_df
+                    if not tt_db.empty:
+                        st.caption(f"Published by **{tt_db.iloc[0]['updated_by']}** on {tt_db.iloc[0]['updated_at']}")
+
+                if view_mode.startswith("🏫"):
+                    filtered_tt = display_df[display_df["Class"] == sel_class]
+                    st.dataframe(filtered_tt, use_container_width=True, hide_index=True)
+                elif view_mode.startswith("👨‍🏫"):
+                    mask = display_df.apply(lambda row: row.astype(str).str.contains(current_teacher, case=False).any(), axis=1)
+                    my_tt = display_df[mask]
+                    if my_tt.empty:
+                        st.info(f"No periods currently assigned to **{current_teacher}** in the master timetable.")
+                    else:
+                        st.dataframe(my_tt, use_container_width=True, hide_index=True)
+                elif not is_admin_user:
+                    st.dataframe(display_df, use_container_width=True, hide_index=True)
+
+                st.download_button(
+                    "📥 Download Master Timetable (CSV)",
+                    data=display_df.to_csv(index=False).encode("utf-8"),
+                    file_name="Igisubizo_Master_Timetable.csv",
+                    mime="text/csv",
+                    key="dl_master_tt_csv"
+                )
+
+
 
     # ====================== PAYMENTS ======================
 elif menu == "Payments":
