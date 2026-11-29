@@ -1942,11 +1942,7 @@ Every decision and action at Igisubizo Academy must reflect the following values
 5. **Excellence:** Teaching, learning, and school operations must meet established quality standards.
 6. **Integrity:** No person may use their position for personal gain, exploitation, or dishonesty.
 7. **Inclusion:** Every student deserves equal opportunities to participate and learn, regardless of background, disability, gender, or financial circumstances.
-
-### 3. NON-NEGOTIABLE STANDARDS
-
-The following standards are mandatory. No teacher, staff member, administrator, or student is above these rules.
-
+    st.markdown("""
 **NON-NEGOTIABLE 1: ZERO TOLERANCE FOR CHILD ABUSE**
 
 Physical abuse, sexual abuse, sexual exploitation, harassment, threats, degrading treatment, and deliberate emotional harm are strictly prohibited. No staff member may use physical punishment or humiliate a student as a form of discipline.
@@ -1967,38 +1963,8 @@ Teachers and staff must attend work according to their schedules. No teacher may
 
 **NON-NEGOTIABLE 5: NO DISCRIMINATION OR FAVORITISM**
 
-Every student must have fair access to teaching, assessment, support, and school activities. No student may be mistreated because of poverty,  status, disability, gender, religion, family background, academic performance, or any other personal characteristic.
+Every student must have fair access to teaching, assessment, support, and school activities. No student may be mistreated because of poverty, status, disability, gender, religion, family background, academic performance, or any other personal characteristic.
 
-**NON-NEGOTIABLE 6: NO SEXUAL MISCONDUCT OR EXPLOITATION**
-
-Any sexual activity, sexual harassment, grooming, or exploitation involving a staff member and a student is prohibited. Where a student is under 18, sexual activity with that child is prohibited regardless of purported consent. No employee may request money, gifts, favors, or sexual activity in exchange for grades, admission, protection, or special treatment.
-
-**NON-NEGOTIABLE 7: NO FRAUD, THEFT, OR MISUSE OF SCHOOL RESOURCES**
-
-Stealing school property, falsifying attendance or academic records, cheating, misusing school funds, taking unauthorized payments, or deliberately falsifying financial information is prohibited.
-
-**NON-NEGOTIABLE 8: NO RETALIATION AGAINST PEOPLE WHO REPORT CONCERNS**
-
-No student, teacher, or staff member may be threatened, punished, intimidated, or discriminated against for reporting a concern in good faith. Knowingly making a false allegation may be addressed through a fair process, but an unsubstantiated report is not automatically a false report.
-
-### 4. CODE OF CONDUCT FOR TEACHERS
-
-Every teacher at Igisubizo Academy must meet the following professional standards.
-
-#### 4.1 Lesson Planning and Teaching Quality
-
-Teachers must:
-
-- Prepare lesson plans before teaching each lesson.
-- Follow the approved curriculum, timetable, and learning objectives.
-- Arrive in class with the required teaching and learning materials.
-- Explain concepts clearly and use appropriate teaching methods.
-- Give students opportunities to ask questions, practise, and receive feedback.
-- Assign and mark homework and assessments appropriately.
-- Maintain accurate attendance, assessment, and academic progress records.
-- Identify students who need additional support and take reasonable steps to help them.
-- Never invent lesson preparation records or falsify academic results.
-- Participate in professional development and accept constructive feedback.
 
 **Required standard:** A teacher must not enter class intending to improvise the entire lesson without preparation. Where an unexpected emergency prevents normal preparation, the teacher must inform the supervisor and arrange a suitable alternative.
 
@@ -2027,6 +1993,7 @@ Teachers must:
 - Never use student information, photographs, or videos without appropriate authorization and consent.
 - Maintain appropriate boundaries when communicating with students in person or online.
 - Report safeguarding concerns immediately through the designated reporting procedure.
+- 
 
 #### 4.4 Fairness and Accountability
 
@@ -2177,11 +2144,6 @@ Every teacher and staff member must receive and acknowledge the policy before as
 
 The policy should be reviewed periodically and updated when necessary to reflect changes in school operations, child protection requirements, and applicable law.
 
-### 12. DECLARATION AND SIGNATURE
-
-I confirm that I have read and understood the Igisubizo Academy Code of Conduct and Professional Ethics Policy. I agree to follow its requirements, protect the rights and safety of children, respect the rights of colleagues and students, and accept fair disciplinary procedures for violations.
-
-**Full Name:** Dan Ishimwe/ Murwanashyaka Elie
 
     """)
 
