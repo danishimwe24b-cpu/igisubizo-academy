@@ -427,7 +427,7 @@ st.markdown("""
         margin-bottom: 1rem;
     }
 </style>
-""", unsafe_allow_html=True)
+""", unsafe_allow_html=True) 
 
 # ====================== SESSION ======================
 if "logged_in" not in st.session_state:
