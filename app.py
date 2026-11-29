@@ -2118,6 +2118,8 @@ Teachers must:
 - 
 
 #### 4.4 Fairness and Accountability
+    
+    st.markdown("""
 
 Teachers must assess students fairly, provide equal learning opportunities, protect confidential information, and explain academic decisions professionally.
 
