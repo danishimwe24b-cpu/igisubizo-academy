@@ -1249,7 +1249,7 @@ elif menu == "Attendance":
             with st.form(f"lesson_prep_form_{sel_class}"):
                 st.markdown("### 1️⃣ Lesson Plan Details")
 
-               st_col1, st_col2, st_col3 = st.columns(3)
+                st_col1, st_col2, st_col3 = st.columns(3)
 
                 default_subj_idx = SUBJECT_LIST.index(prefill["subject"]) if prefill.get("subject") in SUBJECT_LIST else 0
                 subject = st_col1.selectbox("Subject *", SUBJECT_LIST, index=default_subj_idx)
