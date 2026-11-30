@@ -1171,9 +1171,7 @@ elif menu == "Attendance":
             )
             book_options = ["None"] + [f"{r['title']} ({r['subject']})" for _, r in books_df.iterrows()]
 
-            col_load1, col_load2 = st.columns(2)
-
-
+                        col_load1, col_load2 = st.columns(2)
             lesson_choices = ["➕ Create New Lesson"] + [
                 f"[{r['status']} | {r.get('admin_status', 'Pending')}] {r['lesson_date']} - {r['subject']}: {r['lesson_topic']}"
                 for _, r in past_df.iterrows()
@@ -1189,7 +1187,7 @@ elif menu == "Attendance":
                 key=f"dup_lesson_{sel_class}"
             )
 
-                      prefill = {}
+            prefill = {}
             edit_id = None
             if selected_record != "➕ Create New Lesson":
                 rec_idx = lesson_choices.index(selected_record) - 1
