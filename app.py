@@ -1189,7 +1189,7 @@ elif menu == "Attendance":
                 key=f"dup_lesson_{sel_class}"
             )
 
-            prefill = {}
+                      prefill = {}
             edit_id = None
             if selected_record != "➕ Create New Lesson":
                 rec_idx = lesson_choices.index(selected_record) - 1
@@ -1202,7 +1202,7 @@ elif menu == "Attendance":
                 st.info(f"**👑 Administrator Review ({prefill.get('admin_status', 'Reviewed')}):** {prefill.get('admin_feedback')}")
 
             # Quick In-App Book Viewer right inside Lesson Prep
-                        if not books_df.empty:
+            if not books_df.empty:
                 with st.expander("📖 Open Reference Books / Teaching Materials While Preparing"):
                     for _, b in books_df.iterrows():
                         bcol1, bcol2, bcol3 = st.columns(3)
