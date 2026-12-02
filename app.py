@@ -143,7 +143,7 @@ def init_db():
     conn = get_conn()
     c = conn.cursor()
 
-        c.execute("""
+    c.execute("""
         CREATE TABLE IF NOT EXISTS staff (
             staff_id SERIAL PRIMARY KEY,
             full_name TEXT NOT NULL,
