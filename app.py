@@ -2722,15 +2722,8 @@ elif menu == "Report Cards":
                     f"{d2['pct']:.1f}%",
                     d2["gr"]
                 ]
-                t2_eu_sum += d2["eu"] or 0.0
-                t2_pa_sum += d2["pa"] or 0.0
-                t2_et_sum += d2["et"] or 0.0
-                t2_tot_sum += d2["tot"]
-                t2_max_sum += d2["max"]
-            else:
-                t2_cells = ["-", "-", "-", "-", "-", "-"]
-
- # Summary rows: Total, Percentage, Position, Comment, Signatures
+               
+        # Summary rows: Total, Percentage, Position, Comment, Signatures
         tot_cells = (
             f'<td class="subj-col"><b>Total</b></td>'
             f'<td><b>{max_eu_sum:.0f}</b></td><td><b>{max_pa_sum:.0f}</b></td><td><b>{max_et_sum:.0f}</b></td><td><b>{max_tot_sum:.0f}</b></td>'
