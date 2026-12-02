@@ -173,8 +173,6 @@ def init_db():
     """)
 
     c.execute("""
-
-    c.execute("""
         CREATE TABLE IF NOT EXISTS grades (
             grade_id SERIAL PRIMARY KEY,
             student_id INTEGER REFERENCES students(student_id),
