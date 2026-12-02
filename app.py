@@ -46,49 +46,86 @@ def get_db_url():
     return url
 
 
+@st.cache_resource
+def _get_shared_pg_conn():
+    """Keeps one persistent SSL connection to Neon alive across clicks."""
+    return psycopg2.connect(get_db_url())
+
+
 class NeonConnWrapper:
-    """Wraps a fresh psycopg2 connection so existing .execute() calls work cleanly."""
+    """Reuses a persistent psycopg2 connection and auto-refreshes cache on commit."""
     def __init__(self):
-        self.raw = psycopg2.connect(get_db_url())
+        self.raw = _get_shared_pg_conn()
+        if self.raw.closed:
+            st.cache_resource.clear()
+            self.raw = _get_shared_pg_conn()
 
     def cursor(self):
-        if self.raw.closed:
-            self.raw = psycopg2.connect(get_db_url())
-        return self.raw.cursor()
+        try:
+            if self.raw.closed:
+                st.cache_resource.clear()
+                self.raw = _get_shared_pg_conn()
+            return self.raw.cursor()
+        except Exception:
+            st.cache_resource.clear()
+            self.raw = _get_shared_pg_conn()
+            return self.raw.cursor()
 
     def execute(self, sql, params=None):
         cur = self.cursor()
         sql_pg = sql.replace("?", "%s")
-        if params is not None:
-            cur.execute(sql_pg, params)
-        else:
-            cur.execute(sql_pg)
+        try:
+            if params is not None:
+                cur.execute(sql_pg, params)
+            else:
+                cur.execute(sql_pg)
+        except Exception:
+            if not self.raw.closed:
+                self.raw.rollback()
+            raise
         return cur
 
     def commit(self):
         if not self.raw.closed:
             self.raw.commit()
+        # Automatically refresh read_sql cache whenever ANY page saves data
+        st.cache_data.clear()
 
     def close(self):
-        if not self.raw.closed:
-            self.raw.close()
+        # Keep the shared connection pooled instead of closing & re-handshaking SSL
+        pass
 
 
 def get_conn():
     return NeonConnWrapper()
 
 
+@st.cache_data(ttl=120, show_spinner=False)
 def read_sql(query, params=None):
-    """Reads data directly using a fresh psycopg2 connection."""
-    conn = psycopg2.connect(get_db_url())
-    try:
-        sql_pg = query.replace("?", "%s")
-        return pd.read_sql_query(sql_pg, conn, params=params)
-    finally:
-        conn.close()
+    """Caches SELECT results in RAM for 2 minutes; auto-clears immediately on any Save/commit."""
+    sql_pg = query.replace("?", "%s")
+    for attempt in range(2):
+        conn = _get_shared_pg_conn()
+        try:
+            if conn.closed:
+                st.cache_resource.clear()
+                conn = _get_shared_pg_conn()
+            return pd.read_sql_query(sql_pg, conn, params=params)
+        except Exception:
+            try:
+                if not conn.closed:
+                    conn.rollback()
+            except Exception:
+                pass
+            st.cache_resource.clear()
+            if attempt == 1:
+                raise
 
 
-def init_db():
+if not st.session_state.get("_main_db_initialized"):
+    init_db()
+    st.session_state["_main_db_initialized"] = True
+
     conn = get_conn()
     c = conn.cursor()
 
