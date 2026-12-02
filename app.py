@@ -1137,7 +1137,7 @@ elif menu == "Attendance":
                 placeholder="Optional notes..."
             )
 
-                       if st.form_submit_button("💾 Save Teacher Attendance", use_container_width=True):
+            if st.form_submit_button("💾 Save Teacher Attendance", use_container_width=True):
                 conn = get_conn()
                 c = conn.cursor()
                 c.execute("""
