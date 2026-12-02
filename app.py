@@ -2677,11 +2677,12 @@ elif menu == "Report Cards":
         max_eu_sum = max_pa_sum = max_et_sum = max_tot_sum = 0.0
         has_t1 = has_t2 = False
 
+        subject_rows_html = ""
         for subj in subjects:
             s_df = stu_grades[stu_grades["subject"] == subj]
-            d1 = _term_subject_breakdown(s_df, "Term 1")
-            d2 = _term_subject_breakdown(s_df, "Term 2")
- ref = d1 or d2
+            t_data = {t: _term_breakdown(s_df, t) for t in terms_to_show}
+            ref = next((t_data[t] for t in terms_to_show if t_data[t] is not None), None)
+
             m_eu = f"{ref['eu_mx']:.0f}" if ref and ref["eu_mx"] > 0 else "-"
             m_pa = f"{ref['pa_mx']:.0f}" if ref and ref["pa_mx"] > 0 else "-"
             m_et = f"{ref['et_mx']:.0f}" if ref and ref["et_mx"] > 0 else "-"
