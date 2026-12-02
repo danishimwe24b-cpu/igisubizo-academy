@@ -155,7 +155,6 @@ def init_db():
             assigned_classes TEXT,
             assigned_subjects TEXT,
             status TEXT DEFAULT 'Active'
-        )
     """)
 
     c.execute("""
@@ -170,7 +169,6 @@ def init_db():
             address TEXT,
             enrollment_date TEXT,
             status TEXT DEFAULT 'Active'
-        )
     """)
 
     c.execute("""
@@ -184,7 +182,6 @@ def init_db():
             max_score REAL DEFAULT 100,
             teacher TEXT,
             date_recorded TEXT
-        )
     """)
 
     c.execute("""
@@ -195,7 +192,6 @@ def init_db():
             status TEXT,
             teacher TEXT,
             notes TEXT
-        )
     """)
 
     c.execute("""
@@ -209,7 +205,6 @@ def init_db():
             notes TEXT,
             recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             UNIQUE (teacher_name, date)
-        )
     """)
 
     c.execute("""
@@ -230,7 +225,6 @@ def init_db():
             next_steps TEXT,
             prepared_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             UNIQUE (teacher_name, grade, subject, lesson_date)
-        )
     """)
 
     c.execute("""
