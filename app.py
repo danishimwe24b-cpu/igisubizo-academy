@@ -2532,7 +2532,7 @@ elif menu == "Report Cards":
         )
         if not students.empty:
             name = st.selectbox("Student", students["student_name"].tolist())
-            term = st.selectbox("Term", ["Term 1", "Term 2", "Term 3"], key="term1")
+            term = st.selectbox("Term", ["Term0", "Term 1", "Term 2", "Term 3"], key="term0")
             student = next(iter(students[students["student_name"] == name].to_dict("records")))
             grades_df = read_sql(
                 "SELECT * FROM grades WHERE student_id=%s AND term=%s",
@@ -2564,7 +2564,7 @@ elif menu == "Report Cards":
 
                 # Generate PDF
                 buffer = io.BytesIO()
-                doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=1.5*cm, bottomMargin=1.5*cm)
+                doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=2.5*cm, bottomMargin=4.5*cm)
                 styles = getSampleStyleSheet()
                 title_style = ParagraphStyle('Title', parent=styles['Title'], alignment=TA_CENTER, textColor=colors.HexColor("#0B6E4F"))
                 story = []
@@ -2576,7 +2576,7 @@ elif menu == "Report Cards":
                     story.append(Spacer(1, 8))
 
                 story.append(Paragraph("IGISUBIZO ACADEMY", title_style))
-                story.append(Paragraph(f"Official Report Card – {term}", styles['Heading2']))
+                story.append(Paragraph(f"Coaching Report Card – {term}", styles['Heading2']))
                 story.append(Spacer(1, 10))
                 story.append(Paragraph(
                     f"<b>Student:</b> {student['student_name']}<br/>"
