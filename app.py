@@ -1139,10 +1139,14 @@ elif menu == "Attendance":
             _init_c.commit()
             _init_c.close()
             st.session_state["_lesson_tables_ready"] = True
+
+        current_teacher = st.session_state.get("user_name", "Teacher")
+        is_admin_user = (
+            st.session_state.get("user_role") == "Administration"
             or st.session_state.get("username") == "admin"
         )
-
         # Dynamic tabs: Admin gets the Review Inbox tab automatically
+
         if is_admin_user:
             sub_prep, sub_review, sub_books, sub_timetable = st.tabs([
                 "📝 Lesson Prep & Evaluation",
