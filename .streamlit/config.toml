@@ -1,0 +1,3 @@
+[server]
+maxUploadSize = 204800
+maxMessageSize = 204800
