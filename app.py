@@ -4,7 +4,7 @@ import psycopg2
 
 import datetime
 import io
-import os
+import os 
 import base64
 from reportlab.lib.pagesizes import A4
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image, HRFlowable
@@ -955,7 +955,7 @@ elif menu == "Grades":
     # ====================== ATTENDANCE & LESSON REPORT ======================
 elif menu == "Attendance":
     st.header("📅 Daily Attendance & Lesson Preparation")
-    conn = get_conn()
+   
     classes = allowed_classes()
     teacher_name = st.session_state.user_name
 
@@ -1120,24 +1120,25 @@ elif menu == "Attendance":
     with tab_lesson:
         st.subheader(f"Academic & Lesson Management Hub ({sel_class} — {date_str})")
 
-        # Ensure all required tables and review columns exist in Neon PostgreSQL
-        _init_c = get_conn()
-        _init_c.execute("""CREATE TABLE IF NOT EXISTS lesson_plans_v2 (
-            plan_id SERIAL PRIMARY KEY, teacher_name TEXT, grade TEXT, lesson_date TEXT, status TEXT,
-            subject TEXT, lesson_topic TEXT, curriculum_unit TEXT, duration_mins INTEGER, time_breakdown TEXT,
-            learning_objectives TEXT, materials_needed TEXT, linked_book TEXT, lesson_activities TEXT,
-            differentiation TEXT, assessment_method TEXT, exercises_given TEXT, homework TEXT,
-            objective_achieved TEXT, overall_comment TEXT, challenges TEXT, next_steps TEXT,
-            admin_status TEXT DEFAULT 'Pending Review', admin_feedback TEXT DEFAULT '', updated_at TEXT)""")
-        _init_c.execute("ALTER TABLE lesson_plans_v2 ADD COLUMN IF NOT EXISTS admin_status TEXT DEFAULT 'Pending Review'")
-        _init_c.execute("ALTER TABLE lesson_plans_v2 ADD COLUMN IF NOT EXISTS admin_feedback TEXT DEFAULT ''")
-        _init_c.execute("""CREATE TABLE IF NOT EXISTS school_resources (
-            res_id SERIAL PRIMARY KEY, title TEXT NOT NULL, subject TEXT NOT NULL, grade_level TEXT NOT NULL,
-            resource_type TEXT NOT NULL, file_name TEXT, file_bytes BYTEA, url_link TEXT, uploaded_by TEXT, uploaded_at TEXT)""")
-        _init_c.execute("""CREATE TABLE IF NOT EXISTS master_timetable (
-            id INTEGER PRIMARY KEY, schedule_json TEXT NOT NULL, updated_by TEXT, updated_at TEXT)""")
-        _init_c.commit()
-        _init_c.close()
+               if not st.session_state.get("_lesson_tables_ready"):
+            _init_c = get_conn()
+            _init_c.execute("""CREATE TABLE IF NOT EXISTS lesson_plans_v2 (
+                plan_id SERIAL PRIMARY KEY, teacher_name TEXT, grade TEXT, lesson_date TEXT, status TEXT,
+                subject TEXT, lesson_topic TEXT, curriculum_unit TEXT, duration_mins INTEGER, time_breakdown TEXT,
+                learning_objectives TEXT, materials_needed TEXT, linked_book TEXT, lesson_activities TEXT,
+                differentiation TEXT, assessment_method TEXT, exercises_given TEXT, homework TEXT,
+                objective_achieved TEXT, overall_comment TEXT, challenges TEXT, next_steps TEXT,
+                admin_status TEXT DEFAULT 'Pending Review', admin_feedback TEXT DEFAULT '', updated_at TEXT)""")
+            _init_c.execute("ALTER TABLE lesson_plans_v2 ADD COLUMN IF NOT EXISTS admin_status TEXT DEFAULT 'Pending Review'")
+            _init_c.execute("ALTER TABLE lesson_plans_v2 ADD COLUMN IF NOT EXISTS admin_feedback TEXT DEFAULT ''")
+            _init_c.execute("""CREATE TABLE IF NOT EXISTS school_resources (
+                res_id SERIAL PRIMARY KEY, title TEXT NOT NULL, subject TEXT NOT NULL, grade_level TEXT NOT NULL,
+                resource_type TEXT NOT NULL, file_name TEXT, file_bytes BYTEA, url_link TEXT, uploaded_by TEXT, uploaded_at TEXT)""")
+            _init_c.execute("""CREATE TABLE IF NOT EXISTS master_timetable (
+                id INTEGER PRIMARY KEY, schedule_json TEXT NOT NULL, updated_by TEXT, updated_at TEXT)""")
+            _init_c.commit()
+            _init_c.close()
+            st.session_state["_lesson_tables_ready"] = True
 
         current_teacher = st.session_state.get("user_name", "Teacher")
         is_admin_user = (
@@ -1214,29 +1215,16 @@ elif menu == "Attendance":
                         bcol1, bcol2, bcol3 = st.columns(3)
                         bcol1.write(f"**📘 {b['title']}** — *{b['subject']}*")
 
-                        if b["resource_type"] == "Offline File":
+                                               if b["resource_type"] == "Offline File":
                             if bcol2.button("📖 Read Here", key=f"prep_read_{sel_class}_{rid}"):
                                 st.session_state["prep_active_book"] = rid
 
-                            file_rec = read_sql(
-                                "SELECT file_name, file_bytes, url_link FROM school_resources WHERE res_id = ?",
-                                params=(rid,)
-                            )
-                            if not file_rec.empty:
-                                disk_path = file_rec.iloc[0]["url_link"] or ""
-                                db_bytes = file_rec.iloc[0]["file_bytes"]
-                                file_payload = None
-
-                                if disk_path and os.path.exists(disk_path):
-                                    with open(disk_path, "rb") as f:
-                                        file_payload = f.read()
-                                elif db_bytes is not None:
-                                    file_payload = bytes(db_bytes)
-
-                                if file_payload is not None:
+                            disk_path = b["url_link"] or ""
+                            if disk_path and os.path.exists(disk_path):
+                                with open(disk_path, "rb") as f:
                                     bcol3.download_button(
                                         label="📥 Download",
-                                        data=file_payload,
+                                        data=f.read(),
                                         file_name=b["file_name"] or "book.pdf",
                                         key=f"prep_dl_{sel_class}_{rid}"
                                     )
@@ -1704,20 +1692,21 @@ elif menu == "Attendance":
                             f"**📘 {item['title']}**  \n"
                             f"Subject: `{item['subject']}` | Class: `{item['grade_level']}` | Added: `{item['uploaded_at']}`"
                         )
-                        if item["resource_type"] == "Offline File":
+                                               if item["resource_type"] == "Offline File":
                             if r2.button("📖 Open in App", key=f"open_app_{rid}", type="primary", use_container_width=True):
                                 st.session_state["active_book_id"] = rid
                                 st.rerun()
 
-                            f_data = read_sql("SELECT file_bytes FROM school_resources WHERE res_id = ?", params=(rid,))
-                            if not f_data.empty and f_data.iloc[0]["file_bytes"] is not None:
-                                r3.download_button(
-                                    "📥 Download",
-                                    data=bytes(f_data.iloc[0]["file_bytes"]),
-                                    file_name=item["file_name"] or "book.pdf",
-                                    key=f"dl_lib_{rid}",
-                                    use_container_width=True
-                                )
+                            d_path = item["url_link"] or ""
+                            if d_path and os.path.exists(d_path):
+                                with open(d_path, "rb") as f:
+                                    r3.download_button(
+                                        "📥 Download",
+                                        data=f.read(),
+                                        file_name=item["file_name"] or "book.pdf",
+                                        key=f"dl_lib_{rid}",
+                                        use_container_width=True
+                                    )
                         elif item["url_link"]:
                             r2.link_button("🔗 Open Link", item["url_link"], use_container_width=True)
 
