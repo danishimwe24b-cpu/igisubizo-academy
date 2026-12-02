@@ -1215,7 +1215,7 @@ elif menu == "Attendance":
                         bcol1, bcol2, bcol3 = st.columns(3)
                         bcol1.write(f"**📘 {b['title']}** — *{b['subject']}*")
 
-                                               if b["resource_type"] == "Offline File":
+                        if b["resource_type"] == "Offline File":
                             if bcol2.button("📖 Read Here", key=f"prep_read_{sel_class}_{rid}"):
                                 st.session_state["prep_active_book"] = rid
 
