@@ -2697,6 +2697,8 @@ elif menu == "Report Cards":
                 max_tot_sum += ref["max"]
 
             if d1:has_t1 = True
+                            if d1:
+                has_t1 = True
                 t1_cells = [
                     f"{d1['eu']:.0f}" if d1["eu"] is not None else "-",
                     f"{d1['pa']:.0f}" if d1["pa"] is not None else "-",
@@ -2710,6 +2712,7 @@ elif menu == "Report Cards":
                 t1_et_sum += d1["et"] or 0.0
                 t1_tot_sum += d1["tot"]
                 t1_max_sum += d1["max"]
+
             else:
                 t1_cells = ["-", "-", "-", "-", "-", "-"]
 
