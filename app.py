@@ -3010,7 +3010,7 @@ elif menu == "Report Cards":
             "SELECT * FROM students WHERE grade=%s AND status='Active' ORDER BY student_name",
             params=(grade2,)
         )
- if class_students.empty:
+        if class_students.empty:
             st.info(f"No active students found in {grade2}.")
         else:
             all_g2 = read_sql("""
@@ -3018,9 +3018,7 @@ elif menu == "Report Cards":
                 FROM grades g
                 JOIN students s ON g.student_id = s.student_id
                 WHERE s.grade = %s AND s.status = 'Active'
-                """,
-                params=(grade2,)
-            )
+            """, params=(grade2,))
 
             print_scope = st.radio(
                 "Choose What to Print:",
