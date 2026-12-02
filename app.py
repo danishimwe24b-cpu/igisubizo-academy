@@ -2481,8 +2481,6 @@ elif menu == "Payments":
             FROM payments p
             JOIN students s ON p.student_id = s.student_id
             ORDER BY p.payment_id DESC
-        """)
-
 
         if all_pays.empty:
             st.info("No payment records available to update.")
