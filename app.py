@@ -184,6 +184,7 @@ def init_db():
             max_score REAL DEFAULT 100,
             teacher TEXT,
             date_recorded TEXT
+       )
     """)
 
     c.execute("""
@@ -194,6 +195,7 @@ def init_db():
             status TEXT,
             teacher TEXT,
             notes TEXT
+      )
     """)
 
     c.execute("""
@@ -207,6 +209,7 @@ def init_db():
             notes TEXT,
             recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             UNIQUE (teacher_name, date)
+        )
     """)
 
     c.execute("""
@@ -227,6 +230,7 @@ def init_db():
             next_steps TEXT,
             prepared_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             UNIQUE (teacher_name, grade, subject, lesson_date)
+        )
     """)
 
     c.execute("""
@@ -284,8 +288,8 @@ def init_db():
             message TEXT,
             created_by TEXT,
             created_at TEXT
-        )
-           """)
+       )
+   """)
     c.execute("""
         CREATE TABLE IF NOT EXISTS lesson_plans_v2 (
             plan_id SERIAL PRIMARY KEY,
