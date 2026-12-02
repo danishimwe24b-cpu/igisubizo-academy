@@ -157,7 +157,7 @@ def init_db():
             status TEXT DEFAULT 'Active'
     """)
 
-         c.execute("""
+    c.execute("""
               CREATE TABLE IF NOT EXISTS students (
             student_id SERIAL PRIMARY KEY,
             student_name TEXT NOT NULL,
