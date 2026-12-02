@@ -1168,8 +1168,7 @@ elif menu == "Attendance":
             ORDER BY date DESC
         """, params=(teacher_name,))
         st.dataframe(t_hist, use_container_width=True)
-        # -------------------- TAB 3: LESSON PREP, ADMIN REVIEW, BOOKS & MASTER TIMETABLE --------------------
-                with tab_teacher:
+        # -------------------- TAB 3: LESSON PREP, ADMIN REVIEW, BOOKS & MASTER TIMETABLE -------------------
 
     with tab_lesson:
         st.subheader(f"Academic & Lesson Management Hub ({sel_class} — {date_str})")
