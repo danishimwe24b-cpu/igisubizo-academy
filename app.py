@@ -158,7 +158,7 @@ def init_db():
     """)
 
          c.execute("""
-            CREATE TABLE IF NOT EXISTS students (
+              CREATE TABLE IF NOT EXISTS students (
             student_id SERIAL PRIMARY KEY,
             student_name TEXT NOT NULL,
             gender TEXT,
