@@ -1169,12 +1169,12 @@ elif menu == "Attendance":
         """, params=(teacher_name,))
         st.dataframe(t_hist, use_container_width=True)
         # -------------------- TAB 3: LESSON PREP, ADMIN REVIEW, BOOKS & MASTER TIMETABLE --------------------
-        with tab_lesson:
-            st.subheader(f"Academic & Lesson Management Hub ({sel_class} — {date_str})")
+           with tab_lesson:
+        st.subheader(f"Academic & Lesson Management Hub ({sel_class} — {date_str})")
 
-            if not st.session_state.get("_lesson_tables_ready"):
-                _init_c = get_conn()
-                _init_c.execute("""CREATE TABLE IF NOT EXISTS lesson_plans_v2 (
+        if not st.session_state.get("_lesson_tables_ready"):
+            _init_c = get_conn()
+            _init_c.execute("""CREATE TABLE IF NOT EXISTS lesson_plans_v2 (
                 plan_id SERIAL PRIMARY KEY, teacher_name TEXT, grade TEXT, lesson_date TEXT, status TEXT,
                 subject TEXT, lesson_topic TEXT, curriculum_unit TEXT, duration_mins INTEGER, time_breakdown TEXT,
                 learning_objectives TEXT, materials_needed TEXT, linked_book TEXT, lesson_activities TEXT,
@@ -1191,7 +1191,6 @@ elif menu == "Attendance":
             _init_c.commit()
             _init_c.close()
             st.session_state["_lesson_tables_ready"] = True
-
         current_teacher = st.session_state.get("user_name", "Teacher")
         is_admin_user = (
             st.session_state.get("user_role") == "Administration"
