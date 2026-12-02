@@ -2729,15 +2729,7 @@ elif menu == "Report Cards":
                 t2_max_sum += d2["max"]
             else:
                 t2_cells = ["-", "-", "-", "-", "-", "-"]
- ann_sc = (d1["tot"] if d1 else 0.0) + (d2["tot"] if d2 else 0.0)
-            ann_mx = (d1["max"] if d1 else 0.0) + (d2["max"] if d2 else 0.0)
-            if ann_mx > 0:
-                ann_pct = ann_sc / ann_mx * 100.0
-                ann_cells = [f"{ann_sc:.0f}", f"{ann_mx:.0f}", f"{ann_pct:.1f}%", _camis_grade(ann_pct)]
-            else:
-                ann_cells = ["-", "-", "-", "-"]
 
-            tbl_data.append([subj, m_eu, m_pa, m_et, m_tot] + t1_cells + t2_cells + ann_cells)
  # Summary rows: Total, Percentage, Position, Comment, Signatures
         tot_cells = (
             f'<td class="subj-col"><b>Total</b></td>'
