@@ -123,7 +123,7 @@ def read_sql(query, params=None):
 
 
 if not st.session_state.get("_main_db_initialized"):
-    init_db()
+ def init_db(): 
     st.session_state["_main_db_initialized"] = True
 
     conn = get_conn()
