@@ -157,8 +157,8 @@ def init_db():
             status TEXT DEFAULT 'Active'
     """)
 
-     c.execute("""
-          CREATE TABLE IF NOT EXISTS students (
+         c.execute("""
+            CREATE TABLE IF NOT EXISTS students (
             student_id SERIAL PRIMARY KEY,
             student_name TEXT NOT NULL,
             gender TEXT,
@@ -172,6 +172,7 @@ def init_db():
         )
     """)
 
+    c.execute("""
 
     c.execute("""
         CREATE TABLE IF NOT EXISTS grades (
