@@ -3074,6 +3074,8 @@ elif menu == "Report Cards":
                     file_name=f"ReportCard_{s_row['student_name'].replace(' ', '_')}_{grade2}.pdf",
                     mime="application/pdf",
                     key=f"dl_rc_cls_{int(s_row['student_id'])}"
+                )
+
     # ====================== PERMISSION & EMERGENCY ======================
 elif menu == "Permission & Emergency":
     st.header("🚨 Permission & Emergency")
