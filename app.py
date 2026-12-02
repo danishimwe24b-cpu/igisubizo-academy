@@ -3013,8 +3013,7 @@ elif menu == "Report Cards":
  if class_students.empty:
             st.info(f"No active students found in {grade2}.")
         else:
-            all_g2 = read_sql(
-                """
+            all_g2 = read_sql("""
                 SELECT g.student_id, g.term, g.subject, g.assessment_type, g.score, g.max_score
                 FROM grades g
                 JOIN students s ON g.student_id = s.student_id
