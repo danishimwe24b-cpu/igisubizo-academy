@@ -1143,8 +1143,11 @@ elif menu == "Attendance":
                 placeholder="Optional notes..."
             )
 
-            if st.form_submit_button("💾 Save Teacher Attendance", use_container_width=True):
-                c = conn.cursor()
+                            if st.form_submit_button("💾 Save Student Attendance", use_container_width=True):
+                    conn = get_conn()
+                    c = conn.cursor()
+                    for sid, status, notes in records:
+
                 c.execute("""
                     INSERT INTO teacher_attendance (teacher_name, date, arrival_time, departure_time, status, notes)
                     VALUES (%s, %s, %s, %s, %s, %s)
