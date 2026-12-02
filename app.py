@@ -122,14 +122,12 @@ def read_sql(query, params=None):
                 raise
 
 
-if not st.session_state.get("_main_db_initialized"):
- def init_db(): 
-    st.session_state["_main_db_initialized"] = True
-
+def init_db():
     conn = get_conn()
     c = conn.cursor()
 
     c.execute("""
+
         CREATE TABLE IF NOT EXISTS staff (
             staff_id SERIAL PRIMARY KEY,
             full_name TEXT NOT NULL,
