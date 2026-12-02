@@ -1137,26 +1137,16 @@ elif menu == "Attendance":
                 placeholder="Optional notes..."
             )
 
-            if st.form_submit_button("💾 Save Teacher Attendance", use_container_width=True):
+                       if st.form_submit_button("💾 Save Teacher Attendance", use_container_width=True):
                 conn = get_conn()
                 c = conn.cursor()
                 c.execute("""
-
-
-
-                c.execute("""
                     INSERT INTO teacher_attendance (teacher_name, date, arrival_time, departure_time, status, notes)
                     VALUES (%s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (teacher_name, date)
-                    DO UPDATE SET
-                        arrival_time = EXCLUDED.arrival_time,
-                        departure_time = EXCLUDED.departure_time,
-                        status = EXCLUDED.status,
-                        notes = EXCLUDED.notes,
-                        recorded_at = CURRENT_TIMESTAMP
-                """, (teacher_name, date_str, arr_time, dep_time, t_status, t_notes.strip()))
+                """, (t_name, str(date_str), str(arrival_time), str(departure_time), t_status, t_notes))
                 conn.commit()
-                st.success(f"Teacher attendance recorded for {date_str}!")
+                conn.close()
+                st.success(f"Attendance saved for {t_name}!")
                 st.rerun()
 
         st.subheader("My Attendance Log")
