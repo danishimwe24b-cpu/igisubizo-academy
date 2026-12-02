@@ -47,29 +47,49 @@ def get_db_url():
 
 
 @st.cache_resource
+def _open_fresh_pg_conn():
+    return psycopg2.connect(
+        get_db_url(),
+        keepalives=1,
+        keepalives_idle=30,
+        keepalives_interval=10,
+        keepalives_count=5,
+        connect_timeout=10
+    )
+
+
+@st.cache_resource
 def _get_shared_pg_conn():
     """Keeps one persistent SSL connection to Neon alive across clicks."""
-    return psycopg2.connect(get_db_url())
+    return _open_fresh_pg_conn()
+
+
+def _ensure_alive_conn():
+    """Verifies the cached connection is truly alive on the server; reconnects if Neon dropped it."""
+    conn = _get_shared_pg_conn()
+    try:
+        if conn.closed:
+            raise psycopg2.OperationalError("closed")
+        with conn.cursor() as test_cur:
+            test_cur.execute("SELECT 1")
+        return conn
+    except Exception:
+        try:
+            conn.close()
+        except Exception:
+            pass
+        st.cache_resource.clear()
+        return _get_shared_pg_conn()
 
 
 class NeonConnWrapper:
-    """Reuses a persistent psycopg2 connection and auto-refreshes cache on commit."""
+    """Reuses a verified persistent psycopg2 connection and auto-refreshes cache on commit."""
     def __init__(self):
-        self.raw = _get_shared_pg_conn()
-        if self.raw.closed:
-            st.cache_resource.clear()
-            self.raw = _get_shared_pg_conn()
+        self.raw = _ensure_alive_conn()
 
     def cursor(self):
-        try:
-            if self.raw.closed:
-                st.cache_resource.clear()
-                self.raw = _get_shared_pg_conn()
-            return self.raw.cursor()
-        except Exception:
-            st.cache_resource.clear()
-            self.raw = _get_shared_pg_conn()
-            return self.raw.cursor()
+        self.raw = _ensure_alive_conn()
+        return self.raw.cursor()
 
     def execute(self, sql, params=None):
         cur = self.cursor()
@@ -105,11 +125,8 @@ def read_sql(query, params=None):
     """Caches SELECT results in RAM for 2 minutes; auto-clears immediately on any Save/commit."""
     sql_pg = query.replace("?", "%s")
     for attempt in range(2):
-        conn = _get_shared_pg_conn()
+        conn = _ensure_alive_conn()
         try:
-            if conn.closed:
-                st.cache_resource.clear()
-                conn = _get_shared_pg_conn()
             return pd.read_sql_query(sql_pg, conn, params=params)
         except Exception:
             try:
