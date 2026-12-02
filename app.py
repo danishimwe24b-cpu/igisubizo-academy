@@ -347,7 +347,7 @@ def init_db():
     if c.fetchone()[0] == 0:
         c.execute("""
             INSERT INTO staff (full_name, role, username, password, phone, assigned_classes, assigned_subjects, status)
-            VALUES ('Head Administrator', 'Administration', 'admin', 'admin123', '0780000000', 'ALL', 'ALL', 'Active')
+            VALUES ('Head Administrator', 'Administration', 'admin', 'admin123', '0783043094/0791242928', 'ALL', 'ALL', 'Active')
         """)
 
     conn.commit()
@@ -2507,8 +2507,6 @@ elif menu == "Payments":
                     st.rerun()
 
     conn.close()
-
-
 # ====================== REPORT CARDS ======================
 elif menu == "Report Cards":
     st.header("📄 Official Student Report Cards (CAMIS Template)")
@@ -2545,7 +2543,8 @@ elif menu == "Report Cards":
         s_bold = ParagraphStyle("camis_bd", parent=styles["Normal"], fontSize=8, leading=10, fontName="Helvetica-Bold")
         s_title = ParagraphStyle("camis_tt", parent=styles["Normal"], fontSize=11, leading=13, fontName="Helvetica-Bold", alignment=TA_CENTER)
 
-        story = [] # 1. TOP HEADER (Left: Republic & School Credentials | Center: Title | Right: Logo)
+        story = []
+# 1. TOP HEADER (Left: Republic & School Credentials | Center: Title | Right: Logo)
         left_header = Paragraph(
             f"<b>REPUBLIC OF RWANDA</b><br/>"
             f"MINISTRY OF EDUCATION<br/>"
@@ -2579,8 +2578,7 @@ elif menu == "Report Cards":
         ]))
         story.append(hdr_tbl)
         story.append(Spacer(1, 4))
-
-        # 2. STUDENT & ACADEMIC YEAR INFO BAR
+         # 2. STUDENT & ACADEMIC YEAR INFO BAR
         sid = int(student_row["student_id"])
         stu_left = Paragraph(
             f"<b>Names:</b> {student_row['student_name'].upper()}<br/>"
@@ -2604,7 +2602,8 @@ elif menu == "Report Cards":
         ]))
         story.append(info_tbl)
         story.append(Spacer(1, 5))
- # 3. PREPARE SUBJECT SCORES ACROSS TERM 1, TERM 2, AND ANNUAL TOTAL
+
+        # 3. PREPARE SUBJECT SCORES ACROSS TERM 1, TERM 2, AND ANNUAL TOTAL
         stu_grades = all_class_grades_df[all_class_grades_df["student_id"] == sid]
 
         def _term_subject_breakdown(df_sub, term_label):
@@ -2632,8 +2631,7 @@ elif menu == "Report Cards":
                 "tot": tot_sc, "max": tot_mx,
                 "pct": pct, "gr": _camis_grade(pct)
             }
-
-        # Determine subjects list (all school subjects + any extra recorded)
+            # Determine subjects list (all school subjects + any extra recorded)
         recorded_subjs = stu_grades["subject"].dropna().unique().tolist() if not stu_grades.empty else []
         subjects = list(dict.fromkeys(SUBJECT_LIST + recorded_subjs))
 
@@ -2683,20 +2681,18 @@ elif menu == "Report Cards":
             s_df = stu_grades[stu_grades["subject"] == subj]
             d1 = _term_subject_breakdown(s_df, "Term 1")
             d2 = _term_subject_breakdown(s_df, "Term 2")
-
-            ref = d1 or d2
+ ref = d1 or d2
             m_eu = f"{ref['eu_mx']:.0f}" if ref and ref["eu_mx"] > 0 else "-"
             m_pa = f"{ref['pa_mx']:.0f}" if ref and ref["pa_mx"] > 0 else "-"
             m_et = f"{ref['et_mx']:.0f}" if ref and ref["et_mx"] > 0 else "-"
             m_tot = f"{ref['max']:.0f}" if ref and ref["max"] > 0 else "-"
 
-            if ref: 
+            if ref:
                 max_eu_sum += ref["eu_mx"]
                 max_pa_sum += ref["pa_mx"]
                 max_et_sum += ref["et_mx"]
                 max_tot_sum += ref["max"]
 
-            if d1:has_t1 = True
             if d1:
                 has_t1 = True
                 t1_cells = [
@@ -2712,7 +2708,6 @@ elif menu == "Report Cards":
                 t1_et_sum += d1["et"] or 0.0
                 t1_tot_sum += d1["tot"]
                 t1_max_sum += d1["max"]
-
             else:
                 t1_cells = ["-", "-", "-", "-", "-", "-"]
 
@@ -2733,8 +2728,7 @@ elif menu == "Report Cards":
                 t2_max_sum += d2["max"]
             else:
                 t2_cells = ["-", "-", "-", "-", "-", "-"]
-
-            ann_sc = (d1["tot"] if d1 else 0.0) + (d2["tot"] if d2 else 0.0)
+ ann_sc = (d1["tot"] if d1 else 0.0) + (d2["tot"] if d2 else 0.0)
             ann_mx = (d1["max"] if d1 else 0.0) + (d2["max"] if d2 else 0.0)
             if ann_mx > 0:
                 ann_pct = ann_sc / ann_mx * 100.0
@@ -2743,228 +2737,229 @@ elif menu == "Report Cards":
                 ann_cells = ["-", "-", "-", "-"]
 
             tbl_data.append([subj, m_eu, m_pa, m_et, m_tot] + t1_cells + t2_cells + ann_cells)
+ # Summary rows: Total, Percentage, Position, Comment, Signatures
+        tot_cells = (
+            f'<td class="subj-col"><b>Total</b></td>'
+            f'<td><b>{max_eu_sum:.0f}</b></td><td><b>{max_pa_sum:.0f}</b></td><td><b>{max_et_sum:.0f}</b></td><td><b>{max_tot_sum:.0f}</b></td>'
+            if max_tot_sum > 0 else
+            '<td class="subj-col"><b>Total</b></td><td>-</td><td>-</td><td>-</td><td>-</td>'
+        )
+        pct_cells = '<td colspan="5" class="subj-col"><b>Percentage</b></td>'
+        pos_cells = '<td colspan="5" class="subj-col"><b>Position</b></td>'
+        com_cells = '<td colspan="5" class="subj-col"><b>Comment</b></td>'
+        tsig_cells = '<td colspan="5" class="subj-col"><b>Class teacher\'s Signature</b></td>'
+        psig_cells = '<td colspan="5" class="subj-col"><b>Parent\'s Signature</b></td>'
 
-        # Totals & Percentages
-      # Totals & Percentages
-        t1_pct_tot = (t1_tot_sum / t1_max_sum * 100.0) if t1_max_sum > 0 else 0.0
-        t2_pct_tot = (t2_tot_sum / t2_max_sum * 100.0) if t2_max_sum > 0 else 0.0
-        ann_tot_all = t1_tot_sum + t2_tot_sum
-        ann_max_all = t1_max_sum + t2_max_sum
-        ann_pct_all = (ann_tot_all / ann_max_all * 100.0) if ann_max_all > 0 else 0.0
+        grand_sc = grand_mx = 0.0
+        for t in terms_to_show:
+            ts = term_sums[t]
+            if ts["has"] and ts["max"] > 0:
+                t_pct = ts["tot"] / ts["max"] * 100.0
+                grand_sc += ts["tot"]
+                grand_mx += ts["max"]
+                tot_cells += (
+                    f"<td><b>{ts['eu']:.0f}</b></td><td><b>{ts['pa']:.0f}</b></td><td><b>{ts['et']:.0f}</b></td>"
+                    f"<td><b>{ts['tot']:.0f}</b></td><td><b>{t_pct:.1f}%</b></td><td></td>"
+                )
+                pct_cells += f'<td colspan="6"><b>{t_pct:.1f}%</b></td>'
+                pos_cells += f'<td colspan="6"><b>{_calc_rank(t)}</b></td>'
+                com_cells += f'<td colspan="6">{_remark(t_pct)}</td>'
+                else:
+                tot_cells += "<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td></td>"
+                pct_cells += '<td colspan="6">-</td>'
+                pos_cells += '<td colspan="6">-</td>'
+                com_cells += '<td colspan="6">-</td>'
+            tsig_cells += '<td colspan="6" style="height:20px;"></td>'
+            psig_cells += '<td colspan="6" style="height:20px;"></td>'
 
-        # Compute Class Positions per term
-        def _calc_rank(term_filter=None):
-            if all_class_grades_df.empty:
-                return "N/A"
-            df_f = all_class_grades_df if term_filter is None else all_class_grades_df[all_class_grades_df["term"] == term_filter]
-            if df_f.empty:
-                return "N/A"
-            totals = df_f.groupby("student_id").apply(
-                lambda g: (g["score"].sum() / g["max_score"].sum() * 100.0) if g["max_score"].sum() > 0 else 0.0
-            ).sort_values(ascending=False)
-            if sid not in totals.index:
-                return "N/A"
-            pos = list(totals.index).index(sid) + 1
-            return f"{pos} out of {len(totals)}"
+        if show_annual:
+            if grand_mx > 0:
+                g_pct = grand_sc / grand_mx * 100.0
+                tot_cells += f"<td><b>{grand_sc:.0f}</b></td><td><b>{grand_mx:.0f}</b></td><td><b>{g_pct:.1f}%</b></td><td></td>"
+                pct_cells += f'<td colspan="4"><b>{g_pct:.1f}%</b></td>'
+                pos_cells += f'<td colspan="4"><b>{_calc_rank(None)}</b></td>'
+                com_cells += f'<td colspan="4">{_remark(g_pct)}</td>'
+            else:
+                tot_cells += "<td>-</td><td>-</td><td>-</td><td></td>"
+                pct_cells += '<td colspan="4">-</td>'
+                pos_cells += '<td colspan="4">-</td>'
+                com_cells += '<td colspan="4">-</td>'
+            tsig_cells += '<td colspan="4"></td>'
+            psig_cells += '<td colspan="4"></td>'
 
-        def _remark(pct):
-            if pct >= 80:
-                return "Excellent"
-            elif pct >= 70:
-                return "Very Good"
-            elif pct >= 60:
-                return "Good"
-            elif pct >= 50:
-                return "Satisfactory"
-            return "Needs Effort" if pct > 0 else "-"
+        logo_html = f'<img src="data:image/png;base64,{logo_b64}" style="height:62px; width:auto;" />' if logo_b64 else ""
 
-        pos_t1 = _calc_rank("Term 1") if has_t1 else "-"
-        pos_t2 = _calc_rank("Term 2") if has_t2 else "-"
-        pos_ann = _calc_rank(None) if (has_t1 or has_t2) else "-"
-# Summary rows: Total, Percentage, Position, Comment, Class Teacher's Sig, Parent's Sig
-        tbl_data.append([
-            "Total",
-            f"{max_eu_sum:.0f}" if max_eu_sum else "-",
-            f"{max_pa_sum:.0f}" if max_pa_sum else "-",
-            f"{max_et_sum:.0f}" if max_et_sum else "-",
-            f"{max_tot_sum:.0f}" if max_tot_sum else "-",
-            f"{t1_eu_sum:.0f}" if has_t1 else "-",
-            f"{t1_pa_sum:.0f}" if has_t1 else "-",
-            f"{t1_et_sum:.0f}" if has_t1 else "-",
-            f"{t1_tot_sum:.0f}" if has_t1 else "-",
-            f"{t1_pct_tot:.1f}%" if has_t1 else "-",
-            "",
-            f"{t2_eu_sum:.0f}" if has_t2 else "-",
-            f"{t2_pa_sum:.0f}" if has_t2 else "-",
-            f"{t2_et_sum:.0f}" if has_t2 else "-",
-            f"{t2_tot_sum:.0f}" if has_t2 else "-",
-            f"{t2_pct_tot:.1f}%" if has_t2 else "-",
-            "",
-            f"{ann_tot_all:.0f}" if ann_max_all else "-",
-            f"{ann_max_all:.0f}" if ann_max_all else "-",
-            f"{ann_pct_all:.1f}%" if ann_max_all else "-",
-            ""
-        ])
-        tbl_data.append([
-            "Percentage", "", "", "", "",
-            f"{t1_pct_tot:.1f}%" if has_t1 else "-", "", "", "", "", "",
-            f"{t2_pct_tot:.1f}%" if has_t2 else "-", "", "", "", "", "",
-            f"{ann_pct_all:.1f}%" if ann_max_all else "-", "", "", ""
-        ])
-        tbl_data.append([
-            "Position", "", "", "", "",
-            pos_t1, "", "", "", "", "",
-            pos_t2, "", "", "", "", "",
-            pos_ann, "", "", ""
-        ])
-        tbl_data.append([
-            "Comment", "", "", "", "",
-            _remark(t1_pct_tot) if has_t1 else "-", "", "", "", "", "",
-            _remark(t2_pct_tot) if has_t2 else "-", "", "", "", "", "",
-            _remark(ann_pct_all) if ann_max_all else "-", "", "", ""
-        ])
-        tbl_data.append(["Class teacher's Signature"] + [""] * 20)
-        tbl_data.append(["Parent's Signature"] + [""] * 20)
- # Column widths totaling 19.0 cm (fits A4 portrait cleanly)
-        col_w = [
-            3.3 * cm,                                       # Subject
-            0.65 * cm, 0.65 * cm, 0.65 * cm, 0.75 * cm,     # MAX (2.7 cm)
-            0.65 * cm, 0.65 * cm, 0.65 * cm, 0.75 * cm, 0.95 * cm, 0.55 * cm,  # Term 1 (4.2 cm)
-            0.65 * cm, 0.65 * cm, 0.65 * cm, 0.75 * cm, 0.95 * cm, 0.55 * cm,  # Term 2 (4.2 cm)
-            0.85 * cm, 0.85 * cm, 1.05 * cm, 0.65 * cm      # Annual Total (3.4 cm)
-        ]
+        return f"""
+        <div class="report-card-page">
+            <table class="hdr-box">
+                <tr>
+                    <td style="width:38%; font-size:10px; line-height:1.35;">
+                        <b>REPUBLIC OF RWANDA</b><br/>
+                        MINISTRY OF EDUCATION<br/>
+                        DISTRICT: {school_info['district']}<br/>
+                        School: <b>{school_info['name']}</b><br/>
+                        School Code: {school_info['code']}<br/>
+                        E-mail: {school_info['email']}<br/>
+                        Phone: {school_info['phone']}
+                    </td>
+                    <td style="width:42%; text-align:center; font-weight:bold; font-size:14px;">
+                        STUDENT REPORT CARD<br/>
+                        <span style="font-size:11px;">{school_info['level_label']} — {term_choice.upper()}</span>
+                    </td>
+                    <td style="width:20%; text-align:right;">
+                        {logo_html}
+                         </td>
+                </tr>
+            </table>
 
-        main_tbl = Table(tbl_data, colWidths=col_w, repeatRows=2)
-        n_rows = len(tbl_data)
-        r_tot = n_rows - 6
-        r_pct = n_rows - 5
-        r_pos = n_rows - 4
-        r_com = n_rows - 3
-        r_tsig = n_rows - 2
-        r_psig = n_rows - 1
+            <table class="stu-box">
+                <tr>
+                    <td style="width:62%;">
+                        <b>Names:</b> {student_row['student_name'].upper()}<br/>
+                        <b>Student Unique Identifier:</b> IGI-{sid:06d}
+                    </td>
+                    <td style="width:38%;">
+                        <b>Academic Year:</b> {academic_year}<br/>
+                        <b>Level:</b> {school_info['level_label']}<br/>
+                        <b>Class:</b> {student_row['grade']}
+                    </td>
+                </tr>
+            </table>
 
-        ts = [
-            ("GRID", (0, 0), (-1, -1), 0.5, colors.black),
-            ("BOX", (0, 0), (-1, -1), 1.0, colors.black),
-            ("FONTNAME", (0, 0), (-1, 3), "Helvetica-Bold"),
-            ("FONTSIZE", (0, 0), (-1, -1), 6.5),
-            ("ALIGN", (1, 0), (-1, -1), "CENTER"),
-            ("ALIGN", (0, 0), (0, -1), "LEFT"),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 2),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 2),
-            ("TOPPADDING", (0, 0), (-1, -1), 2.5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
+            <table class="marks-tbl">
+                <thead>
+                    <tr class="gray-hdr">{hdr_row1}</tr>
+                    <tr class="gray-hdr">{hdr_row2}</tr>
+                    <tr class="gray-hdr">{weight_row}</tr>
+                </thead>
+                <tbody>
+                    <tr>{conduct_row}</tr>
+                    <tr class="sub-banner"><td colspan="{total_cols}" class="subj-col"><b>All Subjects</b></td></tr>
+                    {subject_rows_html}
+                    <tr class="tot-row">{tot_cells}</tr>
+                    <tr>{pct_cells}</tr>
+                    <tr>{pos_cells}</tr>
+                    <tr>{com_cells}</tr>
+                    <tr>{tsig_cells}</tr>
+                    <tr>{psig_cells}</tr>
+                </tbody>
+            </table>
+            <table class="scale-tbl">
+                <tr>
+                    <td rowspan="3" class="gray-hdr" style="width:20%;"><b>Grading scale</b></td>
+                    <td style="width:17%;"><b>Final Grade</b></td>
+                    <td>100-80</td><td>79-75</td><td>74-70</td><td>69-65</td><td>64-60</td><td>59-50</td><td>49-0</td>
+                </tr>
+                <tr>
+                    <td><b>Letter Grade</b></td>
+                    <td><b>A</b></td><td><b>B</b></td><td><b>C</b></td><td><b>D</b></td><td><b>E</b></td><td><b>S</b></td><td><b>F</b></td>
+                </tr>
+                <tr>
+                    <td><b>Grade Value</b></td>
+                    <td>6</td><td>5</td><td>4</td><td>3</td><td>2</td><td>1</td><td>0</td>
+                </tr>
+            </table>
 
-            # Header spans
-            ("SPAN", (0, 0), (0, 1)),
-            ("SPAN", (1, 0), (4, 0)),
-            ("SPAN", (5, 0), (10, 0)),
-            ("SPAN", (11, 0), (16, 0)),
-            ("SPAN", (17, 0), (20, 0)),
-            ("BACKGROUND", (0, 0), (-1, 2), colors.HexColor("#D9DFE6")),
-
-            # Conduct & All Subjects row spans
-            ("SPAN", (5, 3), (8, 3)),
-            ("SPAN", (11, 3), (14, 3)),
-            ("SPAN", (17, 3), (18, 3)),
-            ("SPAN", (0, 4), (-1, 4)),
-            ("BACKGROUND", (0, 4), (-1, 4), colors.HexColor("#ECEFF3")),
-            ("FONTNAME", (0, 4), (0, 4), "Helvetica-Bold"),
-
-            # Summary row spans & styling
-            ("FONTNAME", (0, r_tot), (-1, r_psig), "Helvetica-Bold"),
-            ("BACKGROUND", (0, r_tot), (-1, r_tot), colors.HexColor("#E4E8EE")),
-            ("SPAN", (0, r_pct), (4, r_pct)),
-            ("SPAN", (5, r_pct), (10, r_pct)),
-            ("SPAN", (11, r_pct), (16, r_pct)),
-            ("SPAN", (17, r_pct), (20, r_pct)),
-
-            ("SPAN", (0, r_pos), (4, r_pos)),
-            ("SPAN", (5, r_pos), (10, r_pos)),
-            ("SPAN", (11, r_pos), (16, r_pos)),
-            ("SPAN", (17, r_pos), (20, r_pos)),
-
-            ("SPAN", (0, r_com), (4, r_com)),
-            ("SPAN", (5, r_com), (10, r_com)),
-            ("SPAN", (11, r_com), (16, r_com)),
-            ("SPAN", (17, r_com), (20, r_com)),
-("SPAN", (0, r_tsig), (4, r_tsig)),
-            ("SPAN", (5, r_tsig), (10, r_tsig)),
-            ("SPAN", (11, r_tsig), (16, r_tsig)),
-            ("SPAN", (17, r_tsig), (20, r_tsig)),
-
-            ("SPAN", (0, r_psig), (4, r_psig)),
-            ("SPAN", (5, r_psig), (10, r_psig)),
-            ("SPAN", (11, r_psig), (16, r_psig)),
-            ("SPAN", (17, r_psig), (20, r_psig)),
-        ]
-        main_tbl.setStyle(TableStyle(ts))
-        story.append(main_tbl)
-        story.append(Spacer(1, 6))
-
-        # 4. GRADING SCALE TABLE
-        scale_data = [
-            ["Grading scale", "Final Grade", "100-80", "79-75", "74-70", "69-65", "64-60", "59-50", "49-0"],
-            ["", "Letter Grade", "A", "B", "C", "D", "E", "S", "F"],
-            ["", "Grade Value", "6", "5", "4", "3", "2", "1", "0"]
-        ]
-        scale_tbl = Table(scale_data, colWidths=[3.5 * cm, 3.0 * cm] + [1.78 * cm] * 7)
-        scale_tbl.setStyle(TableStyle([
-            ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
-            ("BOX", (0, 0), (-1, -1), 0.9, colors.black),
-            ("SPAN", (0, 0), (0, 2)),
-            ("ALIGN", (0, 0), (-1, -1), "CENTER"),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("FONTNAME", (0, 0), (1, -1), "Helvetica-Bold"),
-            ("BACKGROUND", (0, 0), (0, 2), colors.HexColor("#E4E8EE")),
-            ("FONTSIZE", (0, 0), (-1, -1), 7),
-            ("TOPPADDING", (0, 0), (-1, -1), 3),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-        ]))
-        story.append(scale_tbl)
-        story.append(Spacer(1, 6))
-
-        # 5. FOOTER: FINAL DECISION | ABBREVIATIONS | HEADTEACHER & SIGNATURE
-        footer_data = [[
-            Paragraph("<b>Final Decision</b><br/><br/>Promoted / Repeat", s_small),
-            Paragraph(
-                "<b>Abbreviations</b><br/>"
-                "EU: End of Unit Assessment<br/>"
-                "PA: Practical / Midterm Assessment<br/>"
-                "ET: End of Term Assessment<br/>"
-                "GR: Letter grade<br/>"
-                "TOT: Total<br/>"
-                "MAX: Maximum",
-                s_small
-            ),
-            Paragraph(
-                f"<b>HEADTEACHER</b><br/>"
-                f"{school_info['headteacher']}<br/><br/>"
-                f"Signature &amp; Stamp:",
-                s_small
-            )
-        ]]
-        foot_tbl = Table(footer_data, colWidths=[4.5 * cm, 7.5 * cm, 7.0 * cm])
-        foot_tbl.setStyle(TableStyle([
-            ("BOX", (0, 0), (-1, -1), 0.9, colors.black),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("TOPPADDING", (0, 0), (-1, -1), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 16),
-            ("LEFTPADDING", (0, 0), (-1, -1), 6),
-        ]))
-        story.append(foot_tbl)
-        story.append(Spacer(1, 4))
-        story.append(Paragraph(
-            f"<font size='6.5'>Generated by {school_info['name']} Management System - {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}</font>",
-            ParagraphStyle("gen_ft", parent=styles["Normal"], alignment=TA_CENTER)
-        ))
-
-        doc.build(story)
-        buf.seek(0)
-        return buf
-
-  # SCHOOL CREDENTIALS EXPANDER (Editable before printing)
+            <table class="foot-box">
+                <tr>
+                    <td style="width:25%; vertical-align:top;">
+                        <b>Final Decision</b><br/><br/>
+                        Promoted / Repeat
+                    </td>
+                    <td style="width:40%; vertical-align:top;">
+                        <b>Abbreviations</b><br/>
+                        EU: End of Unit Assessment<br/>
+                        PA: Practical / Midterm Assessment<br/>
+                        ET: End of Term Assessment<br/>
+                        GR: Letter grade &nbsp;|&nbsp; TOT: Total &nbsp;|&nbsp; MAX: Maximum
+                    </td>
+                    <td style="width:35%; vertical-align:top;">
+                        <b>HEADTEACHER</b><br/>
+                        {school_info['headteacher']}<br/><br/>
+                        Signature &amp; Stamp:
+                    </td>
+                </tr>
+            </table>
+            <div style="text-align:center; font-size:9px; color:#555; margin-top:4px;">
+                Generated by {school_info['name']} Management System • {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}
+            </div>
+        </div>
+        """
+         def _render_printable_widget(cards_html, button_label, height_px=820):
+        """Renders the report card(s) in an iframe with a 1-click Print button (no download required)."""
+        full_doc = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+        <meta charset="utf-8" />
+        <style>
+            body {{
+                font-family: Arial, Helvetica, sans-serif;
+                margin: 0;
+                padding: 8px;
+                background: #ffffff;
+                color: #000000;
+            }}
+            .print-bar {{
+                position: sticky;
+                top: 0;
+                background: #0B6E4F;
+                padding: 10px 14px;
+                border-radius: 6px;
+                margin-bottom: 12px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                z-index: 999;
+            }}
+            .print-btn {{
+                background: #ffffff;
+                color: #0B6E4F;
+                border: none;
+                padding: 8px 18px;
+                font-size: 14px;
+                font-weight: bold;
+                border-radius: 5px;
+                cursor: pointer;
+            }}
+            .print-btn:hover {{
+                background: #e8f5e9;
+            }}
+            .report-card-page {{
+                width: 100%;
+                max-width: 780px;
+                margin: 0 auto 20px auto;
+                padding: 10px;
+                border: 1px solid #ccc;
+                box-sizing: border-box;
+                background: #fff;
+                }}
+            table {{
+                width: 100%;
+                border-collapse: collapse;
+                margin-bottom: 6px;
+            }}
+            .hdr-box td, .stu-box td, .foot-box td {{
+                border: 1px solid #000;
+                padding: 5px 7px;
+                font-size: 10.5px;
+            }}
+            .hdr-box {{ background: #f4f6f8; }}
+            .stu-box {{ background: #e9ecef; }}
+            .marks-tbl th, .marks-tbl td, .scale-tbl td {{
+                border: 1px solid #000;
+                padding: 3px 3px;
+                font-size: 9.5px;
+                text-align: center;
+            }}
+            .subj-col {{
+                text-align: left !important;
+                padding-left: 5px !important;
+            }}
+            .gray-hdr {{ background: #d9dfe6; font-weight: bold; }}
+            .sub-banner {{ background: #eceff3; }}
+            .tot-row {{ background: #e4e8ee; }}
+ # SCHOOL CREDENTIALS EXPANDER
     with st.expander("🏫 School Header Credentials (Customize for Report Card)", expanded=False):
         sc1, sc2, sc3 = st.columns(3)
         sch_name = sc1.text_input("School Name", value="IGISUBIZO ACADEMY", key="rc_sch_name")
@@ -2973,15 +2968,26 @@ elif menu == "Report Cards":
 
         sc4, sc5, sc6 = st.columns(3)
         sch_email = sc4.text_input("School Email", value="igisubizoacademy@gmail.com", key="rc_sch_email")
-        sch_phone = sc5.text_input("School Phone", value="+250 788 000 000", key="rc_sch_phone")
+        sch_phone = sc5.text_input("School Phone", value="0783043094/0791242928", key="rc_sch_phone")
         sch_head = sc6.text_input("Headteacher / Principal Name", value="HEAD ADMINISTRATOR", key="rc_sch_head")
 
-    tab1, tab2 = st.tabs(["Single Student Report Card", "Whole Class / Level"])
+    school_creds = {
+        "name": sch_name.strip(),
+        "district": sch_district.strip(),
+        "code": sch_code.strip(),
+        "email": sch_email.strip(),
+        "phone": sch_phone.strip(),
+        "headteacher": sch_head.strip(),
+        "level_label": "PRIMARY LEVEL"
+    }
+    logo_b64 = _get_logo_base64()
+    tab1, tab2 = st.tabs(["🖨️ Print Single Student Report Card", "🖨️ Print Whole Class Report Cards"])
 
     with tab1:
-        c1, c2 = st.columns(2)
+        c1, c2, c3 = st.columns(3)
         grade = c1.selectbox("Class Level", classes, key="rc1")
-        acad_year = c2.text_input("Academic Year", value="2025/2026", key="rc_yr1")
+        term_sel1 = c2.selectbox("Term", ["Term 1", "Term 2", "Term 3", "All Terms (Annual)"], key="rc_term1")
+        acad_year = c3.text_input("Academic Year", value="2025/2026", key="rc_yr1")
 
         students = read_sql(
             "SELECT * FROM students WHERE grade=%s AND status='Active' ORDER BY student_name",
@@ -3003,48 +3009,24 @@ elif menu == "Report Cards":
                 params=(grade,)
             )
 
-            stu_grades_preview = class_grades_df[class_grades_df["student_id"] == int(student["student_id"])]
-            if stu_grades_preview.empty:
-                st.warning(f"No marks recorded yet for **{name}** in {grade}. You can still preview the blank report card below.")
-            else:
-                st.dataframe(
-                    stu_grades_preview[["term", "subject", "assessment_type", "score", "max_score"]],
-                    use_container_width=True
-                )
-
-            school_creds = {
-                "name": sch_name.strip(),
-                "district": sch_district.strip(),
-                "code": sch_code.strip(),
-                "email": sch_email.strip(),
-                "phone": sch_phone.strip(),
-                "headteacher": sch_head.strip(),
-                "level_label": "PRIMARY LEVEL"
-            }
-            pdf_buffer = _build_camis_report_pdf(student, class_grades_df, acad_year.strip(), school_creds)
-
-            st.download_button(
-                label=f"⬇️ Download Official Report Card PDF ({name})",
-                data=pdf_buffer,
-                file_name=f"ReportCard_{name.replace(' ', '_')}_{grade}.pdf",
-                mime="application/pdf",
-                type="primary",
-                use_container_width=True
+            single_html = _render_single_camis_html(
+                student, class_grades_df, acad_year.strip(), term_sel1, school_creds, logo_b64
             )
+            _render_printable_widget(single_html, f"Print Report Card ({name} — {term_sel1})", height_px=860)
 
     with tab2:
-        st.subheader("Generate Report Cards for Whole Class")
-        c1, c2 = st.columns(2)
+        c1, c2, c3 = st.columns(3)
         grade2 = c1.selectbox("Class Level", classes, key="rc2")
-        acad_year2 = c2.text_input("Academic Year", value="2025/2026", key="rc_yr2")
+        term_sel2 = c2.selectbox("Term", ["Term 1", "Term 2", "Term 3", "All Terms (Annual)"], key="rc_term2")
+        acad_year2 = c3.text_input("Academic Year", value="2025/2026", key="rc_yr2")
 
         class_students = read_sql(
             "SELECT * FROM students WHERE grade=%s AND status='Active' ORDER BY student_name",
             params=(grade2,)
         )
-        st.write(f"Active students in **{grade2}**: **{len(class_students)}**")
-
-        if not class_students.empty:
+ if class_students.empty:
+            st.info(f"No active students found in {grade2}.")
+        else:
             all_g2 = read_sql(
                 """
                 SELECT g.student_id, g.term, g.subject, g.assessment_type, g.score, g.max_score
@@ -3054,28 +3036,41 @@ elif menu == "Report Cards":
                 """,
                 params=(grade2,)
             )
-            school_creds2 = {
- "name": sch_name.strip(),
-                "district": sch_district.strip(),
-                "code": sch_code.strip(),
-                "email": sch_email.strip(),
-                "phone": sch_phone.strip(),
-                "headteacher": sch_head.strip(),
-                "level_label": "PRIMARY LEVEL"
-            }
 
-            for _, s_row in class_students.iterrows():
-                rcol1, rcol2 = st.columns([3, 1.5])
-                rcol1.write(f"**{s_row['student_name']}** (`IGI-{int(s_row['student_id']):06d}`)")
-                s_pdf = _build_camis_report_pdf(s_row, all_g2, acad_year2.strip(), school_creds2)
-                rcol2.download_button(
-                    label="⬇️ Download PDF",
-                    data=s_pdf,
-                    file_name=f"ReportCard_{s_row['student_name'].replace(' ', '_')}_{grade2}.pdf",
-                    mime="application/pdf",
-                    key=f"dl_rc_cls_{int(s_row['student_id'])}"
+            print_scope = st.radio(
+                "Choose What to Print:",
+                [
+                    f"🖨️ All Students in {grade2} ({len(class_students)} Report Cards)",
+                    "👤 Select Specific Student(s) in Class"
+                ],
+                horizontal=True,
+                key="rc_print_scope"
+            )
+
+            if print_scope.startswith("👤"):
+                chosen_names = st.multiselect(
+                    "Select Student(s) to Print",
+                    class_students["student_name"].tolist(),
+                    default=class_students["student_name"].tolist()[:1]
                 )
+                target_students = class_students[class_students["student_name"].isin(chosen_names)]
+            else:
+                target_students = class_students
 
+            if target_students.empty:
+                st.warning("Select at least one student to preview and print.")
+else:
+                all_cards_html = "".join(
+                    _render_single_camis_html(
+                        s_row, all_g2, acad_year2.strip(), term_sel2, school_creds, logo_b64
+                    )
+                    for _, s_row in target_students.iterrows()
+                )
+                _render_printable_widget(
+                    all_cards_html,
+                    f"Print {len(target_students)} Report Card(s) — {grade2} ({term_sel2})",
+                    height_px=900
+                )
     # ====================== PERMISSION & EMERGENCY ======================
 elif menu == "Permission & Emergency":
     st.header("🚨 Permission & Emergency")
