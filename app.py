@@ -2690,14 +2690,14 @@ elif menu == "Report Cards":
             m_et = f"{ref['et_mx']:.0f}" if ref and ref["et_mx"] > 0 else "-"
             m_tot = f"{ref['max']:.0f}" if ref and ref["max"] > 0 else "-"
 
-            if ref:
+            if ref: 
                 max_eu_sum += ref["eu_mx"]
                 max_pa_sum += ref["pa_mx"]
                 max_et_sum += ref["et_mx"]
                 max_tot_sum += ref["max"]
 
             if d1:has_t1 = True
-                            if d1:
+            if d1:
                 has_t1 = True
                 t1_cells = [
                     f"{d1['eu']:.0f}" if d1["eu"] is not None else "-",
