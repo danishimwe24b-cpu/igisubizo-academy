@@ -1692,7 +1692,7 @@ elif menu == "Attendance":
                             f"**📘 {item['title']}**  \n"
                             f"Subject: `{item['subject']}` | Class: `{item['grade_level']}` | Added: `{item['uploaded_at']}`"
                         )
-                                               if item["resource_type"] == "Offline File":
+                        if item["resource_type"] == "Offline File":
                             if r2.button("📖 Open in App", key=f"open_app_{rid}", type="primary", use_container_width=True):
                                 st.session_state["active_book_id"] = rid
                                 st.rerun()
