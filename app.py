@@ -12,6 +12,11 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
 from reportlab.lib.units import cm
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
+import uuid
+from pathlib import Path
+
+BOOKS_DIR = Path("school_books_storage")
+BOOKS_DIR.mkdir(parents=True, exist_ok=True)
 
 # ====================== CONFIG ======================
 CLASS_LEVELS = ["P1A", "P1B", "P2A", "P2B", "P3A", "P3B", "P4A", "P4B", "P5", "P6"]
@@ -1205,46 +1210,73 @@ elif menu == "Attendance":
             if not books_df.empty:
                 with st.expander("📖 Open Reference Books / Teaching Materials While Preparing"):
                     for _, b in books_df.iterrows():
+                        rid = int(b["res_id"])
                         bcol1, bcol2, bcol3 = st.columns(3)
                         bcol1.write(f"**📘 {b['title']}** — *{b['subject']}*")
 
-
                         if b["resource_type"] == "Offline File":
-                            if bcol2.button("📖 Read Here", key=f"prep_read_{sel_class}_{b['res_id']}"):
-                                st.session_state["prep_active_book"] = int(b["res_id"])
+                            if bcol2.button("📖 Read Here", key=f"prep_read_{sel_class}_{rid}"):
+                                st.session_state["prep_active_book"] = rid
+
                             file_rec = read_sql(
-                                "SELECT file_bytes FROM school_resources WHERE res_id = ?",
-                                params=(int(b["res_id"]),)
+                                "SELECT file_name, file_bytes, url_link FROM school_resources WHERE res_id = ?",
+                                params=(rid,)
                             )
-                            if not file_rec.empty and file_rec.iloc["file_bytes"] is not None:
-                                bcol3.download_button(
-                                    label="📥 Download",
-                                    data=bytes(file_rec.iloc["file_bytes"]),
-                                    file_name=b["file_name"] or "book.pdf",
-                                    key=f"prep_dl_{sel_class}_{b['res_id']}"
-                                )
+                            if not file_rec.empty:
+                                disk_path = file_rec.iloc[0]["url_link"] or ""
+                                db_bytes = file_rec.iloc[0]["file_bytes"]
+                                file_payload = None
+
+                                if disk_path and os.path.exists(disk_path):
+                                    with open(disk_path, "rb") as f:
+                                        file_payload = f.read()
+                                elif db_bytes is not None:
+                                    file_payload = bytes(db_bytes)
+
+                                if file_payload is not None:
+                                    bcol3.download_button(
+                                        label="📥 Download",
+                                        data=file_payload,
+                                        file_name=b["file_name"] or "book.pdf",
+                                        key=f"prep_dl_{sel_class}_{rid}"
+                                    )
                         elif b["url_link"]:
                             bcol2.link_button("🔗 Open Link", b["url_link"])
 
                     if st.session_state.get("prep_active_book"):
-                        b_id = st.session_state["prep_active_book"]
+                        b_id = int(st.session_state["prep_active_book"])
                         b_data = read_sql(
-                            "SELECT title, file_name, file_bytes FROM school_resources WHERE res_id = ?",
-                            params=(int(b_id),)
+                            "SELECT title, file_name, file_bytes, url_link FROM school_resources WHERE res_id = ?",
+                            params=(b_id,)
                         )
-                        if not b_data.empty and b_data.iloc["file_bytes"] is not None:
-                            if st.button("❌ Close Reader", key=f"close_prep_reader_{sel_class}"):
-                                st.session_state["prep_active_book"] = None
-                                st.rerun()
-                            raw_b = bytes(b_data.iloc["file_bytes"])
-                            if (b_data.iloc["file_name"] or "").lower().endswith(".pdf"):
-                                b64 = base64.b64encode(raw_b).decode("utf-8")
-                                st.markdown(
-                                    f'<iframe src="data:application/pdf;base64,{b64}" width="100%" height="500"></iframe>',
-                                    unsafe_allow_html=True
-                                )
-                            else:
-                                st.text_area("Content", raw_b.decode("utf-8", errors="ignore"), height=350)
+                        if not b_data.empty:
+                            disk_path = b_data.iloc[0]["url_link"] or ""
+                            db_bytes = b_data.iloc[0]["file_bytes"]
+                            raw_b = None
+
+                            if disk_path and os.path.exists(disk_path):
+                                with open(disk_path, "rb") as f:
+                                    raw_b = f.read()
+                            elif db_bytes is not None:
+                                raw_b = bytes(db_bytes)
+
+                            if raw_b is not None:
+                                if st.button("❌ Close Reader", key=f"close_prep_reader_{sel_class}"):
+                                    st.session_state["prep_active_book"] = None
+                                    st.rerun()
+
+                                fname_lower = (b_data.iloc[0]["file_name"] or "").lower()
+                                if fname_lower.endswith(".pdf"):
+                                    if len(raw_b) > 25 * 1024 * 1024:
+                                        st.warning("This PDF is over 25 MB. Use the **Download** button to read it smoothly without browser lag.")
+                                    else:
+                                        b64 = base64.b64encode(raw_b).decode("utf-8")
+                                        st.markdown(
+                                            f'<iframe src="data:application/pdf;base64,{b64}" width="100%" height="500"></iframe>',
+                                            unsafe_allow_html=True
+                                        )
+                                else:
+                                    st.text_area("Content", raw_b.decode("utf-8", errors="ignore"), height=350)
 
             with st.form(f"lesson_prep_form_{sel_class}"):
                 st.markdown("### 1️⃣ Lesson Plan Details")
@@ -1502,14 +1534,19 @@ elif menu == "Attendance":
                                 key=f"rev_pdf_{pid}"
                             )
 
-        # =====================================================================
+                # =====================================================================
         # SUB-TAB 3: BULK BOOK & TEACHING MATERIAL UPLOADER + IN-APP READER
         # =====================================================================
         with sub_books:
             st.markdown("### 📚 School Books, Teaching Guides & Learning Materials")
 
+            # Show current disk storage usage toward the 200 GB quota
+            used_bytes = sum(f.stat().st_size for f in BOOKS_DIR.glob("*") if f.is_file())
+            used_gb = used_bytes / (1024 ** 3)
+            st.caption(f"📦 Library Storage Used: **{used_gb:.2f} GB / 200.00 GB Max**")
+
             if is_admin_user:
-                st.info("👑 **Administrator Mode:** Upload multiple books/documents at once or add online links for teachers.")
+                st.info("👑 **Administrator Mode:** Upload multiple large books/documents at once (up to 200 GB total) or add online links for teachers.")
                 with st.expander("➕ Upload Books, Documents or Links (Admin)", expanded=True):
                     with st.form("bulk_upload_books_form", clear_on_submit=True):
                         b1, b2, b3 = st.columns(3)
@@ -1521,7 +1558,7 @@ elif menu == "Attendance":
                         res_class = b3.selectbox("Target Class", ["ALL"] + CLASS_LEVELS)
 
                         uploaded_files = st.file_uploader(
-                            "Upload One or Many Books/Documents (PDF, DOCX, PPTX, TXT)",
+                            "Upload One or Many Books/Documents (PDF, DOCX, PPTX, TXT, EPUB — Max 200 GB)",
                             type=["pdf", "docx", "pptx", "txt", "epub"],
                             accept_multiple_files=True
                         )
@@ -1542,16 +1579,30 @@ elif menu == "Attendance":
 
                                 if uploaded_files:
                                     for uf in uploaded_files:
-                                        f_bytes = uf.read()
                                         clean_name = uf.name
-                                        full_title = f"{res_title_prefix.strip()} - {clean_name}" if res_title_prefix.strip() else clean_name
+                                        safe_disk_name = f"{uuid.uuid4().hex}_{clean_name}"
+                                        saved_path = BOOKS_DIR / safe_disk_name
+
+                                        # Stream file to disk in chunks so multi-GB files don't exhaust RAM
+                                        with open(saved_path, "wb") as out_f:
+                                            while True:
+                                                chunk = uf.read(8 * 1024 * 1024)  # 8 MB chunks
+                                                if not chunk:
+                                                    break
+                                                out_f.write(chunk)
+
+                                        full_title = (
+                                            f"{res_title_prefix.strip()} - {clean_name}"
+                                            if res_title_prefix.strip()
+                                            else clean_name
+                                        )
                                         conn.execute(
                                             """INSERT INTO school_resources
                                             (title, subject, grade_level, resource_type, file_name, file_bytes, url_link, uploaded_by, uploaded_at)
                                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                                             (
                                                 full_title, res_subj, res_class, "Offline File", clean_name,
-                                                psycopg2.Binary(f_bytes), "", current_teacher, now_d
+                                                None, str(saved_path), current_teacher, now_d
                                             )
                                         )
                                         count_added += 1
@@ -1575,37 +1626,57 @@ elif menu == "Attendance":
                                 st.rerun()
 
             if st.session_state.get("active_book_id") is not None:
-                active_id = st.session_state["active_book_id"]
+                active_id = int(st.session_state["active_book_id"])
                 book_row = read_sql(
-                    "SELECT title, subject, grade_level, file_name, file_bytes FROM school_resources WHERE res_id = ?",
-                    params=(int(active_id),)
+                    "SELECT title, subject, grade_level, file_name, file_bytes, url_link FROM school_resources WHERE res_id = ?",
+                    params=(active_id,)
                 )
-                if not book_row.empty and book_row.iloc[0]["file_bytes"] is not None:
-                    with st.container(border=True):
-                        hc1, hc2 = st.columns(2)
-                        hc1.markdown(f"### 📖 Reading in App: {book_row.iloc[0]['title']}")
-                        if hc2.button("❌ Close Book", key="close_lib_reader", use_container_width=True):
-                            st.session_state["active_book_id"] = None
-                            st.rerun()
+                if not book_row.empty:
+                    disk_path = book_row.iloc[0]["url_link"] or ""
+                    db_bytes = book_row.iloc[0]["file_bytes"]
+                    raw_bytes = None
 
-                        raw_bytes = bytes(book_row.iloc[0]["file_bytes"])
-                        fname = (book_row.iloc[0]["file_name"] or "").lower()
+                    if disk_path and os.path.exists(disk_path):
+                        with open(disk_path, "rb") as f:
+                            raw_bytes = f.read()
+                    elif db_bytes is not None:
+                        raw_bytes = bytes(db_bytes)
 
-                        if fname.endswith(".pdf"):
-                            b64_pdf = base64.b64encode(raw_bytes).decode("utf-8")
-                            st.markdown(
-                                f'<iframe src="data:application/pdf;base64,{b64_pdf}" width="100%" height="700" type="application/pdf"></iframe>',
-                                unsafe_allow_html=True
-                            )
-                        elif fname.endswith(".txt"):
-                            st.text_area("Book Text", value=raw_bytes.decode("utf-8", errors="ignore"), height=550)
-                        else:
-                            st.info("Click below to open this document on your device:")
-                            st.download_button(
-                                "📥 Open / Download Document",
-                                data=raw_bytes,                                 file_name=book_row.iloc[0]["file_name"] or "document",
-                                key="reader_doc_dl"
-                            )
+                    if raw_bytes is not None:
+                        with st.container(border=True):
+                            hc1, hc2 = st.columns(2)
+                            hc1.markdown(f"### 📖 Reading in App: {book_row.iloc[0]['title']}")
+                            if hc2.button("❌ Close Book", key="close_lib_reader", use_container_width=True):
+                                st.session_state["active_book_id"] = None
+                                st.rerun()
+
+                            fname = (book_row.iloc[0]["file_name"] or "").lower()
+
+                            if fname.endswith(".pdf"):
+                                if len(raw_bytes) > 25 * 1024 * 1024:
+                                    st.warning("⚠️ Large PDF (>25 MB): Download below to open smoothly in your PDF reader.")
+                                    st.download_button(
+                                        "📥 Download Large PDF",
+                                        data=raw_bytes,
+                                        file_name=book_row.iloc[0]["file_name"] or "book.pdf",
+                                        key="reader_large_pdf_dl"
+                                    )
+                                else:
+                                    b64_pdf = base64.b64encode(raw_bytes).decode("utf-8")
+                                    st.markdown(
+                                        f'<iframe src="data:application/pdf;base64,{b64_pdf}" width="100%" height="700" type="application/pdf"></iframe>',
+                                        unsafe_allow_html=True
+                                    )
+                            elif fname.endswith(".txt"):
+                                st.text_area("Book Text", value=raw_bytes.decode("utf-8", errors="ignore"), height=550)
+                            else:
+                                st.info("Click below to open this document on your device:")
+                                st.download_button(
+                                    "📥 Open / Download Document",
+                                    data=raw_bytes,
+                                    file_name=book_row.iloc[0]["file_name"] or "document",
+                                    key="reader_doc_dl"
+                                )
 
             st.markdown("#### 📖 Available Books & Teaching Materials")
             fc1, fc2 = st.columns(2)
