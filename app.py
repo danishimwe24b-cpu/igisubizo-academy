@@ -20,7 +20,7 @@ BOOKS_DIR.mkdir(parents=True, exist_ok=True)
 
 # ====================== CONFIG ======================
 CLASS_LEVELS = ["P1A", "P1B", "P2A", "P2B", "P3A", "P3B", "P4A", "P4B", "P5", "P6"]
-SUBJECT_LIST = ["English", "Kinyarwanda", "Mathematics", "SET", "SST", "French", "Kiswahili"]
+SUBJECT_LIST = ["English", "Kinyarwanda", "Mathematics", "SET", "SST"]
 ASSESSMENT_TYPES = ["Homework", "Exercise", "Quiz", "Exam", "Midterm"]
 
 PAYMENT_MONTHS = []
