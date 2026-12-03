@@ -3053,30 +3053,31 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
                 key="rc_print_scope"
             )
 
-                       if print_scope.startswith("👤"):
-                chosen_names = st.multiselect(
-                    "Select Student(s) to Print",
-                    class_students["student_name"].tolist(),
-                    default=class_students["student_name"].tolist()[:1]
-                )
-                target_students = class_students[class_students["student_name"].isin(chosen_names)]
-            else:
-                target_students = class_students
+                               # Match this exact column to the `print_scope = ...` line right above it:
+        if print_scope.startswith("👤"):
+            chosen_names = st.multiselect(
+                "Select Student(s) to Print",
+                class_students["student_name"].tolist(),
+                default=class_students["student_name"].tolist()[:1]
+            )
+            target_students = class_students[class_students["student_name"].isin(chosen_names)]
+        else:
+            target_students = class_students
 
-            if target_students.empty:
-                st.warning("Select at least one student to preview and print.")
-            else:
-                all_cards_html = "".join(
-                    _render_single_camis_html(
-                        s_row, all_g2, acad_year2.strip(), term_sel2, school_creds, logo_b64
-                    )
-                    for _, s_row in target_students.iterrows()
+        if target_students.empty:
+            st.warning("Select at least one student to preview and print.")
+        else:
+            all_cards_html = "".join(
+                _render_single_camis_html(
+                    s_row, all_g2, acad_year2.strip(), term_sel2, school_creds, logo_b64
                 )
-                _render_printable_widget(
-                    all_cards_html,
-                    f"Print {len(target_students)} Report Card(s) — {grade2} ({term_sel2})",
-                    height_px=900
-                )
+                for _, s_row in target_students.iterrows()
+            )
+            _render_printable_widget(
+                all_cards_html,
+                f"Print {len(target_students)} Report Card(s) — {grade2} ({term_sel2})",
+                height_px=900
+            )
     # ====================== PERMISSION & EMERGENCY ======================
 elif menu == "Permission & Emergency":
     st.header("🚨 Permission & Emergency")
