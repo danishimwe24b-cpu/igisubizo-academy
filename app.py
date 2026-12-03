@@ -2741,7 +2741,7 @@ elif menu == "Report Cards":
             ts = term_sums[t]
             if ts["has"] and ts["max"] > 0:
                 t_pct = ts["tot"] / ts["max"] * 100.0
-                               grand_mx += ts["max"]
+                grand_mx += ts["max"]
                 tot_cells += (
                     f"<td><b>{ts['eu']:.0f}</b></td><td><b>{ts['pa']:.0f}</b></td><td><b>{ts['et']:.0f}</b></td>"
                     f"<td><b>{ts['tot']:.0f}</b></td><td><b>{t_pct:.1f}%</b></td><td></td>"
