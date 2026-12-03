@@ -2871,8 +2871,8 @@ elif menu == "Report Cards":
             </div>
         </div>
         """
-         def _render_printable_widget(cards_html, button_label, height_px=820):
-        """Renders the report card(s) in an iframe with a 1-click Print button (no download required)."""
+def _render_printable_widget(cards_html, button_label, height_px=820):
+    """Renders the report card(s) in an iframe with a 1-click Print button (no download required)."""
         full_doc = f"""
         <!DOCTYPE html>
         <html>
