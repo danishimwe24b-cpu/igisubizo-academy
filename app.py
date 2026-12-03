@@ -2872,21 +2872,54 @@ elif menu == "Report Cards":
         </div>
         """
 def _render_printable_widget(cards_html, button_label, height_px=820):
-    full_doc = f"""
-    <!DOCTYPE html>
-    <html>
-    ...
-    </html>
-    """
+    full_doc = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+    body {{
+        font-family: Arial, Helvetica, sans-serif;
+        margin: 0;
+        padding: 8px;
+        background: #ffffff;
+        color: #000000;
+    }}
+    .print-bar {{
+        text-align: right;
+        margin-bottom: 10px;
+    }}
+    .print-btn {{
+        background-color: #1f77b4;
+        color: #ffffff;
+        border: none;
+        padding: 8px 16px;
+        font-size: 14px;
+        font-weight: bold;
+        border-radius: 4px;
+        cursor: pointer;
+    }}
+    .print-btn:hover {{
+        background-color: #155a8a;
+    }}
+    @media print {{
+        .no-print {{
+            display: none !important;
+        }}
+        body {{
+            padding: 0;
+        }}
+    }}
+</style>
+</head>
+<body>
+    <div class="print-bar no-print">
+        <button class="print-btn" onclick="window.print()">{button_label}</button>
+    </div>
+    {cards_html}
+</body>
+</html>"""
     components.html(full_doc, height=height_px, scrolling=True)
 
-            body {{
-                font-family: Arial, Helvetica, sans-serif;
-                margin: 0;
-                padding: 8px;
-                background: #ffffff;
-                color: #000000;
-            }}
             .print-bar {{
                 position: sticky;
                 top: 0;
