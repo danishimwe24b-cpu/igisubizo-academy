@@ -2885,22 +2885,64 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
         color: #000000;
     }}
     .print-bar {{
-        text-align: right;
-        margin-bottom: 10px;
+        position: sticky;
+        top: 0;
+        background: #0B6E4F;
+        padding: 10px 14px;
+        border-radius: 6px;
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 999;
     }}
     .print-btn {{
-        background-color: #1f77b4;
-        color: #ffffff;
+        background: #ffffff;
+        color: #0B6E4F;
         border: none;
-        padding: 8px 16px;
+        padding: 8px 18px;
         font-size: 14px;
         font-weight: bold;
-        border-radius: 4px;
+        border-radius: 5px;
         cursor: pointer;
     }}
     .print-btn:hover {{
-        background-color: #155a8a;
+        background: #e8f5e9;
     }}
+    .report-card-page {{
+        width: 100%;
+        max-width: 780px;
+        margin: 0 auto 20px auto;
+        padding: 10px;
+        border: 1px solid #ccc;
+        box-sizing: border-box;
+        background: #fff;
+    }}
+    table {{
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 6px;
+    }}
+    .hdr-box td, .stu-box td, .foot-box td {{
+        border: 1px solid #000;
+        padding: 5px 7px;
+        font-size: 10.5px;
+    }}
+    .hdr-box {{ background: #f4f6f8; }}
+    .stu-box {{ background: #e9ecef; }}
+    .marks-tbl th, .marks-tbl td, .scale-tbl td {{
+        border: 1px solid #000;
+        padding: 3px 3px;
+        font-size: 9.5px;
+        text-align: center;
+    }}
+    .subj-col {{
+        text-align: left !important;
+        padding-left: 5px !important;
+    }}
+    .gray-hdr {{ background: #d9dfe6; font-weight: bold; }}
+    .sub-banner {{ background: #eceff3; }}
+    .tot-row {{ background: #e4e8ee; }}
     @media print {{
         .no-print {{
             display: none !important;
@@ -2908,11 +2950,17 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
         body {{
             padding: 0;
         }}
+        .report-card-page {{
+            border: none;
+            margin: 0 auto;
+            page-break-after: always;
+        }}
     }}
 </style>
 </head>
 <body>
     <div class="print-bar no-print">
+        <span style="color:#ffffff;font-weight:bold;font-size:14px;">Report Card Preview</span>
         <button class="print-btn" onclick="window.print()">{button_label}</button>
     </div>
     {cards_html}
