@@ -3079,42 +3079,58 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
                 height_px=900
             )
     # ====================== PERMISSION & EMERGENCY ======================
- elif menu == "Permission & Emergency":
-    st.header("🚨 Permission & Emergency")
-    tab1, tab2 = st.tabs(["Request Permission", "Report Emergency"])
+    elif menu == "Permission & Emergency":
+        st.header("🚨 Permission & Emergency")
+        tab1, tab2 = st.tabs(["Request Permission", "Report Emergency"])
 
-    with tab1: 
-        with st.form("perm_form"):
-            st.write("Protocol for requesting permission (student absence / late / outing)")
-            student_name = st.text_input("Student Name")
-            reason = st.selectbox("Reason", ["Medical", "Family", "Travel", "Other"])
-            details = st.text_area("Details")
-            if st.form_submit_button("Submit Permission Request"):
-                conn = get_conn()
-                conn.execute(
-                    "INSERT INTO messages (sender_name, sender_role, recipient, subject, message, created_at) VALUES (%s,%s,%s,%s,%s,%s)",
-                    (st.session_state.user_name, st.session_state.user_role, "Administration",
-                     f"Permission Request - {student_name}", f"Reason: {reason}\n{details}", str(datetime.datetime.now()))
-                )
-                conn.commit()
-                conn.close()
-                st.success("Permission request sent to Administration")
+        with tab1:
+            with st.form("perm_form"):
+                st.write("Protocol for requesting permission (student absence / late / outing)")
+                student_name = st.text_input("Student Name")
+                reason = st.selectbox("Reason", ["Medical", "Family", "Travel", "Other"])
+                details = st.text_area("Details")
+                if st.form_submit_button("Submit Permission Request"):
+                    conn = get_conn()
+                    cur = conn.cursor()
+                    cur.execute(
+                        "INSERT INTO messages (sender_name, sender_role, recipient, subject, message, created_at) VALUES (%s,%s,%s,%s,%s,%s)",
+                        (
+                            st.session_state.user_name,
+                            st.session_state.user_role,
+                            "Administration",
+                            f"Permission Request - {student_name}",
+                            f"Reason: {reason}\n{details}",
+                            str(datetime.datetime.now())
+                        )
+                    )
+                    conn.commit()
+                    cur.close()
+                    conn.close()
+                    st.success("Permission request sent to Administration")
 
-    with tab2:
-        with st.form("emerg_form"):
-            st.write("Report any emergency immediately")
-            emerg_type = st.selectbox("Type", ["Medical Emergency", "Safety Issue", "Behavioral Crisis", "Other"])
-            details = st.text_area("What happened?")
-            if st.form_submit_button("Submit Emergency Report"):
-                conn = get_conn()
-                conn.execute(
-                    "INSERT INTO messages (sender_name, sender_role, recipient, subject, message, created_at) VALUES (%s,%s,%s,%s,%s,%s)",
-                    (st.session_state.user_name, st.session_state.user_role, "Administration",
-                     f"EMERGENCY - {emerg_type}", details, str(datetime.datetime.now()))
-                )
-                conn.commit()
-                conn.close()
-                st.success("Emergency report sent!")
+        with tab2:
+            with st.form("emerg_form"):
+                st.write("Report any emergency immediately")
+                emerg_type = st.selectbox("Type", ["Medical Emergency", "Safety Issue", "Behavioral Crisis", "Other"])
+                details = st.text_area("What happened?")
+                if st.form_submit_button("Submit Emergency Report"):
+                    conn = get_conn()
+                    cur = conn.cursor()
+                    cur.execute(
+                        "INSERT INTO messages (sender_name, sender_role, recipient, subject, message, created_at) VALUES (%s,%s,%s,%s,%s,%s)",
+                        (
+                            st.session_state.user_name,
+                            st.session_state.user_role,
+                            "Administration",
+                            f"EMERGENCY - {emerg_type}",
+                            details,
+                            str(datetime.datetime.now())
+                        )
+                    )
+                    conn.commit()
+                    cur.close()
+                    conn.close()
+                    st.success("Emergency report sent!")
 
 # ====================== NOTIFICATIONS ======================
 elif menu == "Notifications":
