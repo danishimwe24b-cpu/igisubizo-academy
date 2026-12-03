@@ -2741,22 +2741,22 @@ elif menu == "Report Cards":
             ts = term_sums[t]
             if ts["has"] and ts["max"] > 0:
                 t_pct = ts["tot"] / ts["max"] * 100.0
-                grand_sc += ts["tot"]
-                grand_mx += ts["max"]
+                               grand_mx += ts["max"]
                 tot_cells += (
                     f"<td><b>{ts['eu']:.0f}</b></td><td><b>{ts['pa']:.0f}</b></td><td><b>{ts['et']:.0f}</b></td>"
                     f"<td><b>{ts['tot']:.0f}</b></td><td><b>{t_pct:.1f}%</b></td><td></td>"
                 )
-                   pct_cells += f'<td colspan="6"><b>{t_pct:.1f}%</b></td>'
-                   pos_cells += f'<td colspan="6"><b>{_calc_rank(t)}</b></td>'
-                   com_cells += f'<td colspan="6">{_remark(t_pct)}</td>'
-                else:
-                   tot_cells += "<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td></td>"
-                    pct_cells += '<td colspan="6">-</td>'
-                    pos_cells += '<td colspan="6">-</td>'
-                    com_cells += '<td colspan="6">-</td>'
+                pct_cells += f'<td colspan="6"><b>{t_pct:.1f}%</b></td>'
+                pos_cells += f'<td colspan="6"><b>{_calc_rank(t)}</b></td>'
+                com_cells += f'<td colspan="6">{_remark(t_pct)}</td>'
+            else:
+                tot_cells += "<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td></td>"
+                pct_cells += '<td colspan="6">-</td>'
+                pos_cells += '<td colspan="6">-</td>'
+                com_cells += '<td colspan="6">-</td>'
             tsig_cells += '<td colspan="6" style="height:20px;"></td>'
             psig_cells += '<td colspan="6" style="height:20px;"></td>'
+
 
         if show_annual:
             if grand_mx > 0:
