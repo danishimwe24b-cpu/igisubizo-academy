@@ -2747,14 +2747,14 @@ elif menu == "Report Cards":
                     f"<td><b>{ts['eu']:.0f}</b></td><td><b>{ts['pa']:.0f}</b></td><td><b>{ts['et']:.0f}</b></td>"
                     f"<td><b>{ts['tot']:.0f}</b></td><td><b>{t_pct:.1f}%</b></td><td></td>"
                 )
-                pct_cells += f'<td colspan="6"><b>{t_pct:.1f}%</b></td>'
-                pos_cells += f'<td colspan="6"><b>{_calc_rank(t)}</b></td>'
-                com_cells += f'<td colspan="6">{_remark(t_pct)}</td>'
+                   pct_cells += f'<td colspan="6"><b>{t_pct:.1f}%</b></td>'
+                   pos_cells += f'<td colspan="6"><b>{_calc_rank(t)}</b></td>'
+                   com_cells += f'<td colspan="6">{_remark(t_pct)}</td>'
                 else:
-                tot_cells += "<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td></td>"
-                pct_cells += '<td colspan="6">-</td>'
-                pos_cells += '<td colspan="6">-</td>'
-                com_cells += '<td colspan="6">-</td>'
+                   tot_cells += "<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td></td>"
+                    pct_cells += '<td colspan="6">-</td>'
+                    pos_cells += '<td colspan="6">-</td>'
+                    com_cells += '<td colspan="6">-</td>'
             tsig_cells += '<td colspan="6" style="height:20px;"></td>'
             psig_cells += '<td colspan="6" style="height:20px;"></td>'
 
@@ -2992,7 +2992,7 @@ elif menu == "Report Cards":
                 JOIN students s ON g.student_id = s.student_id
                 WHERE s.grade = %s AND s.status = 'Active'
                 """,
-                params=(grade,)
+                params=(grade,) 
             )
 
             single_html = _render_single_camis_html(
@@ -3059,7 +3059,7 @@ elif menu == "Permission & Emergency":
     st.header("🚨 Permission & Emergency")
     tab1, tab2 = st.tabs(["Request Permission", "Report Emergency"])
 
-    with tab1:
+    with tab1: 
         with st.form("perm_form"):
             st.write("Protocol for requesting permission (student absence / late / outing)")
             student_name = st.text_input("Student Name")
