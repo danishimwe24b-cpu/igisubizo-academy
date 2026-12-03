@@ -3053,7 +3053,7 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
                 key="rc_print_scope"
             )
 
-            if print_scope.startswith("👤"):
+                       if print_scope.startswith("👤"):
                 chosen_names = st.multiselect(
                     "Select Student(s) to Print",
                     class_students["student_name"].tolist(),
@@ -3065,7 +3065,7 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
 
             if target_students.empty:
                 st.warning("Select at least one student to preview and print.")
-else:
+            else:
                 all_cards_html = "".join(
                     _render_single_camis_html(
                         s_row, all_g2, acad_year2.strip(), term_sel2, school_creds, logo_b64
