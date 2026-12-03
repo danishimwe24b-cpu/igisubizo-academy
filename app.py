@@ -3079,7 +3079,7 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
                 height_px=900
             )
     # ====================== PERMISSION & EMERGENCY ======================
-elif menu == "Permission & Emergency":
+ elif menu == "Permission & Emergency":
     st.header("🚨 Permission & Emergency")
     tab1, tab2 = st.tabs(["Request Permission", "Report Emergency"])
 
