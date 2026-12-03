@@ -2872,13 +2872,14 @@ elif menu == "Report Cards":
         </div>
         """
 def _render_printable_widget(cards_html, button_label, height_px=820):
-    """Renders the report card(s) in an iframe with a 1-click Print button (no download required)."""
-        full_doc = f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-        <meta charset="utf-8" />
-        <style>
+    full_doc = f"""
+    <!DOCTYPE html>
+    <html>
+    ...
+    </html>
+    """
+    components.html(full_doc, height=height_px, scrolling=True)
+
             body {{
                 font-family: Arial, Helvetica, sans-serif;
                 margin: 0;
