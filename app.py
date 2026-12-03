@@ -3078,28 +3078,7 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
                 f"Print {len(target_students)} Report Card(s) — {grade2} ({term_sel2})",
                 height_px=900
             )
- # ====================== NOTIFICATIONS ======================
-elif menu == "Notifications":
-    st.header("🔔 Notifications")
-    conn = get_conn()
-
-    if st.session_state.user_role == "Administration":
-        with st.form("notif_form"):
-            title = st.text_input("Title")
-            msg = st.text_area("Message to Teachers / Staff")
-            if st.form_submit_button("Send Notification"):
-                conn.execute(
-                    "INSERT INTO notifications (title, message, created_by, created_at) VALUES (%s,%s,%s,%s)",
-                    (title, msg, st.session_state.user_name, str(datetime.datetime.now()))
-                )
-                conn.commit()
-                st.success("Notification sent")
-                st.rerun()
-
-    st.subheader("All Notifications")
-    st.dataframe(read_sql("SELECT * FROM notifications ORDER BY notif_id DESC"), use_container_width=True)
-    conn.close()
-# ====================== MESSAGES ======================
+ # ====================== MESSAGES ======================
 elif menu == "Messages":
     st.header("💬 Messages")
     conn = get_conn()
