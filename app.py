@@ -3039,7 +3039,7 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
                 )
 
 # ====================== REMOVED RECORDS ======================
-elif menu == "Removed Records":
+    elif menu == "Removed Records":
     st.header("🗑️ Removed / Inactive Records")
     st.subheader("Inactive Students")
     st.dataframe(read_sql("SELECT * FROM students WHERE status='Inactive'"), use_container_width=True)
