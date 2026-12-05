@@ -3032,14 +3032,13 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
                     )
                     for _, s_row in target_students.iterrows()
                 )
-                _render_printable_widget(
+                              _render_printable_widget(
                     all_cards_html,
                     f"Print {len(target_students)} Report Card(s) — {grade2} ({term_sel2})",
                     height_px=900
                 )
 
-# ====================== REMOVED RECORDS ======================
-  elif menu == "Removed Records":
+elif menu == "Removed Records":
     st.header("🗑️ Removed / Inactive Records")
     st.subheader("Inactive Students")
     st.dataframe(read_sql("SELECT * FROM students WHERE status='Inactive'"), use_container_width=True)
