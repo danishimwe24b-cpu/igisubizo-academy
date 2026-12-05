@@ -247,50 +247,6 @@ def init_db():
     """)
 
     c.execute("""
-        CREATE TABLE IF NOT EXISTS conduct (
-            conduct_id SERIAL PRIMARY KEY,
-            student_id INTEGER REFERENCES students(student_id),
-            date TEXT,
-            incident_type TEXT,
-            description TEXT,
-            action_taken TEXT,
-            reported_by TEXT
-        )
-    """)
-
-    c.execute("""
-        CREATE TABLE IF NOT EXISTS permissions (
-            perm_id SERIAL PRIMARY KEY,
-            student_id INTEGER REFERENCES students(student_id),
-            date TEXT,
-            type TEXT,
-            reason TEXT,
-            status TEXT,
-            approved_by TEXT
-        )
-    """)
-
-    c.execute("""
-        CREATE TABLE IF NOT EXISTS messages (
-            msg_id SERIAL PRIMARY KEY,
-            sender TEXT,
-            recipient TEXT,
-            subject TEXT,
-            body TEXT,
-            sent_at TEXT
-        )
-    """)
-
-    c.execute("""
-        CREATE TABLE IF NOT EXISTS notifications (
-            notif_id SERIAL PRIMARY KEY,
-            title TEXT,
-            message TEXT,
-            created_by TEXT,
-            created_at TEXT
-       )
-   """)
-    c.execute("""
         CREATE TABLE IF NOT EXISTS lesson_plans_v2 (
             plan_id SERIAL PRIMARY KEY,
             teacher_name TEXT,
@@ -583,17 +539,17 @@ with st.sidebar:
         menu = st.radio("Navigation", [
             "Dashboard", "Students", "Staff & Teachers", "Grades",
             "Attendance", "Payments", "Report Cards", 
-            "Permission & Emergency", "Notifications", "Messages", "Removed Records"
+            
         ])
     elif st.session_state.user_role == "Teacher":
         menu = st.radio("Navigation", [
-            "Grades", "Attendance", "Report Cards", 
-            "Permission & Emergency", "Notifications", "Messages"
+            "Grades", "Attendance", "Report Cards"
+    
         ])
     else:
         menu = st.radio("Navigation", [
             "Students", "Payments", "Report Cards", 
-            "Permission & Emergency", "Messages"
+           
         ])
 
 if "menu" not in locals():
@@ -3081,35 +3037,6 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
                     f"Print {len(target_students)} Report Card(s) — {grade2} ({term_sel2})",
                     height_px=900
                 )
-
-    # ====================== MESSAGES ======================
-      elif menu == "Messages":
-    st.header("💬 Messages")
-    conn = get_conn()
-    with st.form("msg_form", clear_on_submit=True):
-        recipient = st.selectbox("Send To", ["Administration", "Teachers", "Register Officer", "All Staff"])
-        subject = st.text_input("Subject")
-        body = st.text_area("Message")
-        if st.form_submit_button("Send"):
-            if body.strip():
-                conn.execute(
-                    """INSERT INTO messages (sender_name, sender_role, recipient, subject, message, created_at)
-                       VALUES (%s,%s,%s,%s,%s,%s)""",
-                    (
-                        st.session_state.user_name,
-                        st.session_state.user_role,
-                        recipient,
-                        subject.strip(),
-                        body.strip(),
-                        datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-                    )
-                )
-                conn.commit()
-                st.success("✅ Message sent!")
-                st.rerun()
-            else:
-                st.error("Please enter a message before sending.")
-
 
 # ====================== REMOVED RECORDS ======================
 elif menu == "Removed Records":
