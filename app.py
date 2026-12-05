@@ -3043,7 +3043,7 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
                 WHERE s.grade = %s AND s.status = 'Active'
             """, params=(grade2,))
 
-            print_scope = st.radio(
+                      print_scope = st.radio(
                 "Choose What to Print:",
                 [
                     f"🖨️ All Students in {grade2} ({len(class_students)} Report Cards)",
@@ -3053,49 +3053,59 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
                 key="rc_print_scope"
             )
 
-                               # Match this exact column to the `print_scope = ...` line right above it:
-        if print_scope.startswith("👤"):
-            chosen_names = st.multiselect(
-                "Select Student(s) to Print",
-                class_students["student_name"].tolist(),
-                default=class_students["student_name"].tolist()[:1]
-            )
-            target_students = class_students[class_students["student_name"].isin(chosen_names)]
-        else:
-            target_students = class_students
-
-        if target_students.empty:
-            st.warning("Select at least one student to preview and print.")
-        else:
-            all_cards_html = "".join(
-                _render_single_camis_html(
-                    s_row, all_g2, acad_year2.strip(), term_sel2, school_creds, logo_b64
+            if print_scope.startswith("👤"):
+                chosen_names = st.multiselect(
+                    "Select Student(s) to Print",
+                    class_students["student_name"].tolist(),
+                    default=class_students["student_name"].tolist()[:1]
                 )
-                for _, s_row in target_students.iterrows()
-            )
-            _render_printable_widget(
-                all_cards_html,
-                f"Print {len(target_students)} Report Card(s) — {grade2} ({term_sel2})",
-                height_px=900
-            )
- # ====================== MESSAGES ======================
+                target_students = class_students[class_students["student_name"].isin(chosen_names)]
+            else:
+                target_students = class_students
+
+            if target_students.empty:
+                st.warning("Select at least one student to preview and print.")
+            else:
+                all_cards_html = "".join(
+                    _render_single_camis_html(
+                        s_row, all_g2, acad_year2.strip(), term_sel2, school_creds, logo_b64
+                    )
+                    for _, s_row in target_students.iterrows()
+                )
+                _render_printable_widget(
+                    all_cards_html,
+                    f"Print {len(target_students)} Report Card(s) — {grade2} ({term_sel2})",
+                    height_px=900
+                )
+
+# ====================== MESSAGES ======================
 elif menu == "Messages":
     st.header("💬 Messages")
     conn = get_conn()
-    with st.form("msg_form"):
+    with st.form("msg_form", clear_on_submit=True):
         recipient = st.selectbox("Send To", ["Administration", "Teachers", "Register Officer", "All Staff"])
         subject = st.text_input("Subject")
         body = st.text_area("Message")
-        if st.form_submit_button("Send") and body.strip():
-            conn.execute(
-                "INSERT INTO messages (sender_name, sender_role, recipient, subject, message, created_at) VALUES (%s,%s,%s,%s,%s,%s)",
-                (st.session_state.user_name, st.session_state.user_role, recipient, subject, body, str(datetime.datetime.now()))
-            )
-            conn.commit()
-            st.success("Message sent")
-            st.rerun()
-    st.dataframe(read_sql("SELECT * FROM messages ORDER BY msg_id DESC LIMIT 50"), use_container_width=True)
-    conn.close()
+        if st.form_submit_button("Send"):
+            if body.strip():
+                conn.execute(
+                    """INSERT INTO messages (sender_name, sender_role, recipient, subject, message, created_at)
+                       VALUES (%s,%s,%s,%s,%s,%s)""",
+                    (
+                        st.session_state.user_name,
+                        st.session_state.user_role,
+                        recipient,
+                        subject.strip(),
+                        body.strip(),
+                        datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+                    )
+                )
+                conn.commit()
+                st.success("✅ Message sent!")
+                st.rerun()
+            else:
+                st.error("Please enter a message before sending.")
+
 
 # ====================== REMOVED RECORDS ======================
 elif menu == "Removed Records":
