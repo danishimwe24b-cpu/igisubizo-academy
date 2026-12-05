@@ -3029,7 +3029,7 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
         term_sel2 = c2.selectbox("Term", ["Term 1", "Term 2", "Term 3", "All Terms (Annual)"], key="rc_term2")
         acad_year2 = c3.text_input("Academic Year", value="2025/2026", key="rc_yr2")
 
-        class_students = read_sql(
+                class_students = read_sql(
             "SELECT * FROM students WHERE grade=%s AND status='Active' ORDER BY student_name",
             params=(grade2,)
         )
@@ -3043,7 +3043,7 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
                 WHERE s.grade = %s AND s.status = 'Active'
             """, params=(grade2,))
 
-                      print_scope = st.radio(
+            print_scope = st.radio(
                 "Choose What to Print:",
                 [
                     f"🖨️ All Students in {grade2} ({len(class_students)} Report Cards)",
