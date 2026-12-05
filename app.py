@@ -2979,7 +2979,7 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
             )
             _render_printable_widget(single_html, f"Print Report Card ({name} — {term_sel1})", height_px=860)
 
-       with tab2:
+    with tab2:
         c1, c2, c3 = st.columns(3)
         grade2 = c1.selectbox("Select Class", classes, key="rc_bulk_class")
         acad_year2 = c2.text_input("Academic Year", value="2025-2026", key="rc_bulk_year")
