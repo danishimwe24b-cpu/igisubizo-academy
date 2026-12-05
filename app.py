@@ -3083,7 +3083,7 @@ def _render_printable_widget(cards_html, button_label, height_px=820):
                 )
 
 # ====================== MESSAGES ======================
-elif menu == "Messages":
+  elif menu == "Messages":
     st.header("💬 Messages")
     conn = get_conn()
     with st.form("msg_form", clear_on_submit=True):
